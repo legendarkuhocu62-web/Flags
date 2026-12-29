@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   inspect-and-build:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout patch scripts
         uses: actions/checkout@v4
@@ -69,7 +69,7 @@ jobs:
         run: |
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           test -x "$BUILD_TOOLS/aapt2"
-          java -jar apktool.jar b --aapt "$BUILD_TOOLS/aapt2" decoded -o HappPlus-unsigned.apk
+          java -jar apktool.jar b decoded -o HappPlus-unsigned.apk
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           "$BUILD_TOOLS/zipalign" -f -v 4 HappPlus-unsigned.apk HappPlus-aligned.apk
           keytool -genkeypair -v -keystore happplus-release.jks -storepass happplus-temp-pass -keypass happplus-temp-pass -alias happplus -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Happ Plus"
@@ -77,6 +77,35 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs HappPlus.apk
           sha256sum HappPlus.apk | tee HappPlus-sha256.txt
 
+      - name: Upload build APK for ARM runtime test
+        uses: actions/upload-artifact@v4
+        with:
+          name: happ-plus-apk
+          path: HappPlus.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload inspection and Happ+ APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: happ-plus-build
+          path: |
+            HappPlus.apk
+            HappPlus-sha256.txt
+            Happ.apk
+            apk-sha256.txt
+            decoded/apktool.yml
+            diagnostics/
+          retention-days: 7
+
+  runtime-test:
+    needs: inspect-and-build
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Download Happ+ APK
+        uses: actions/download-artifact@v4
+        with:
+          name: happ-plus-apk
       - name: Runtime smoke test on ARM Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -114,18 +143,4 @@ jobs:
             emulator-window.xml
             emulator-home.png
           if-no-files-found: ignore
-          retention-days: 7
-
-      - name: Upload inspection and Happ+ APK
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: happ-plus-build
-          path: |
-            HappPlus.apk
-            HappPlus-sha256.txt
-            Happ.apk
-            apk-sha256.txt
-            decoded/apktool.yml
-            diagnostics/
           retention-days: 7
