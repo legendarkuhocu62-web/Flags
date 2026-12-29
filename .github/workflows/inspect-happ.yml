@@ -2,6 +2,9 @@ name: Inspect Happ APK
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-happ.yml"
 
 permissions:
   contents: read
