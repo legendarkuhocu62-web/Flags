@@ -48,10 +48,14 @@ jobs:
 
       - name: Install Android build tools
         uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            build-tools;35.0.0
+            platforms;android-35
 
       - name: Build and sign separate Happ+ APK
         run: |
-          sdkmanager "build-tools;35.0.0" "platforms;android-35"
           java -jar apktool.jar b decoded -o HappPlus-unsigned.apk
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           "$BUILD_TOOLS/zipalign" -f -v 4 HappPlus-unsigned.apk HappPlus-aligned.apk
