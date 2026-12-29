@@ -95,7 +95,9 @@ for offset, (name, polygons, bgra) in enumerate(specs):
     glyph = polygon_glyph(polygons)
     glyph.recalcBounds(font["glyf"])
     font["glyf"].glyphs[name] = glyph
-    font["hmtx"][name] = (advance, lsb)
+    # Preserve the layer outline's actual left side bearing. Zeroing every
+    # layer's LSB misaligns off-origin COLR layers in real rasterizers.
+    font["hmtx"][name] = (advance, glyph.xMin)
     color_id = base_color_id + offset
     for pal in font["CPAL"].palettes:
         pal.append(Color(*bgra))
