@@ -27,7 +27,13 @@ if len(ru_sequences) != 1:
 base = ru_sequences[0]
 print("RU ligature glyph:", base)
 print("Original RU layers:", [(x.name, x.colorID) for x in font["COLR"].ColorLayers[base]])
-print("Base metrics:", font["hmtx"][base], "bounds:", (font["glyf"][base].xMin, font["glyf"][base].yMin, font["glyf"][base].xMax, font["glyf"][base].yMax))
+print("Base metrics:", font["hmtx"][base])
+for layer in font["COLR"].ColorLayers[base]:
+    g = font["glyf"][layer.name]
+    g.recalcBounds(font["glyf"])
+    print("LAYER", layer.name, "color", layer.colorID, "metrics", font["hmtx"][layer.name], "bounds", (g.xMin,g.yMin,g.xMax,g.yMax), "contours", g.numberOfContours)
+print("PALETTE SIZE", len(font["CPAL"].palettes[0]))
+print("PALETTE COLORS", [(i, p) for i,p in enumerate(font["CPAL"].palettes[0]) if i in (32,171,172)])
 assert font["COLR"].version == 0
 
 # Coordinates are mapped from the 900x600 Antilles reference into the
