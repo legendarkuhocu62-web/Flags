@@ -18,10 +18,14 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Download Happ release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          curl -L --fail --retry 3 \
-            'https://github.com/legendarkuhocu62-web/Flags/releases/download/%23opoij/Happ.apk' \
-            -o Happ.apk
+          gh release download '#opoij' \
+            --repo legendarkuhocu62-web/Flags \
+            --pattern Happ.apk \
+            --output Happ.apk
+          test -s Happ.apk
           sha256sum Happ.apk | tee apk-sha256.txt
           unzip -t Happ.apk | tail -n 2
 
