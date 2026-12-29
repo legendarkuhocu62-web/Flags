@@ -86,20 +86,9 @@ old = """    const/4 v2, 0x0
 """
 new = """    const/4 v2, 0x0
     if-eqz v1, :cond_0
-    check-cast v1, Landroid/view/ViewGroup;
-    const/4 v2, 0x1
-    invoke-virtual {v1, v2}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
-    move-result-object v3
-    new-instance v2, Lng7;
-    const/4 v4, 0x0
-    invoke-direct {v2, p0, v4}, Lng7;-><init>(Lsu/happ/proxyutility/ui/ServerActivity;B)V
-    invoke-virtual {v3, v2}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
-    const/4 v2, 0x0
-    invoke-virtual {v1, v2}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
-    move-result-object v3
-    new-instance v2, Lsu/happ/proxyutility/plus/FlagPickerClickListener;
-    invoke-direct {v2, p0}, Lsu/happ/proxyutility/plus/FlagPickerClickListener;-><init>(Lsu/happ/proxyutility/ui/ServerActivity;)V
-    invoke-virtual {v3, v2}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+    new-instance v3, Lng7;
+    invoke-direct {v3, p0, v2}, Lng7;-><init>(Lsu/happ/proxyutility/ui/ServerActivity;B)V
+    invoke-virtual {v1, v3}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
     :cond_0
 """
 assert old in s
