@@ -45,6 +45,11 @@ jobs:
           grep -q 'Happ+' decoded/res/values/strings.xml
           grep -q 'su.happ.proxyutility.plus' decoded/AndroidManifest.xml
           grep -q 'openFlagPicker' decoded/smali_classes2/su/happ/proxyutility/ui/ServerActivity.smali
+          mkdir -p diagnostics
+          cp decoded/res/menu/action_server.xml diagnostics/
+          cp decoded/res/layout/menu_item_save.xml diagnostics/
+          cp decoded/smali_classes2/su/happ/proxyutility/ui/ServerActivity.smali diagnostics/
+          cp decoded/res/values/public.xml diagnostics/
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -65,7 +70,6 @@ jobs:
           "$BUILD_TOOLS/apksigner" sign --ks happplus-release.jks --ks-key-alias happplus --ks-pass pass:happplus-temp-pass --key-pass pass:happplus-temp-pass --out HappPlus.apk HappPlus-aligned.apk
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs HappPlus.apk
           sha256sum HappPlus.apk | tee HappPlus-sha256.txt
-          aapt dump badging HappPlus.apk | head -n 2 || true
 
       - name: Upload inspection and Happ+ APK
         uses: actions/upload-artifact@v4
@@ -77,5 +81,5 @@ jobs:
             Happ.apk
             apk-sha256.txt
             decoded/apktool.yml
-            inspection-report.txt
+            diagnostics/
           retention-days: 7
