@@ -55,7 +55,7 @@ action_view_call = "    invoke-interface {v0}, Landroid/view/MenuItem;->getActio
 assert action_view_call in s, "getActionView call not found"
 # Add a dedicated always-visible toolbar action, independent of the save action view.
 menu_anchor = "    invoke-virtual {v0, v1, p1}, Landroid/view/MenuInflater;->inflate(ILandroid/view/Menu;)V\n"
-menu_insert = menu_anchor + "    const/4 v2, 0x0\n    const v3, 0x7f0b7ffe\n    const-string v4, \"\"\n    invoke-interface {p1, v2, v3, v2, v4}, Landroid/view/Menu;->add(IIILjava/lang/CharSequence;)Landroid/view/MenuItem;\n    move-result-object v2\n    const v3, 0x7f080831\n    invoke-interface {v2, v3}, Landroid/view/MenuItem;->setIcon(I)Landroid/view/MenuItem;\n    const/4 v3, 0x2\n    invoke-interface {v2, v3}, Landroid/view/MenuItem;->setShowAsAction(I)V\n"
+menu_insert = "    const/4 v2, 0x0\n    const v3, 0x7f0b7ffe\n    const-string v4, \"\"\n    invoke-interface {p1, v2, v3, v2, v4}, Landroid/view/Menu;->add(IIILjava/lang/CharSequence;)Landroid/view/MenuItem;\n    move-result-object v2\n    const v3, 0x7f080831\n    invoke-interface {v2, v3}, Landroid/view/MenuItem;->setIcon(I)Landroid/view/MenuItem;\n    const/4 v3, 0x2\n    invoke-interface {v2, v3}, Landroid/view/MenuItem;->setShowAsAction(I)V\n" + menu_anchor
 assert menu_anchor in s
 s = s.replace(menu_anchor, menu_insert, 1)
 old = ".method public final onCreateOptionsMenu(Landroid/view/Menu;)Z\n    .locals 4\n"
