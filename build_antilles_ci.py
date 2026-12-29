@@ -11,27 +11,23 @@ font = TTFont(SOURCE)
 base = "glyph00257"
 stars_name = "glyph14509"
 
-# Discover the flag ligature from GSUB instead of relying on local glyph IDs.
-from fontTools.ttLib.tables import otTables
+# Discover the exact RU flag ligature from GSUB.
 gsub = font["GSUB"].table
 ru_sequences = []
 for lookup in gsub.LookupList.Lookup:
     if lookup.LookupType == 4:
         for subtable in lookup.SubTable:
             for first, ligatures in subtable.ligatures.items():
-                if first.lower() in ("u1f1f7", "u1f1f7".upper()):
+                if first.lower() == "u1f1f7":
                     for lig in ligatures:
                         if lig.Component == ["u1f1fa"]:
                             ru_sequences.append(lig.LigGlyph)
-if not ru_sequences:
-    raise SystemExit("Could not locate RU flag ligature in GSUB")
+if len(ru_sequences) != 1:
+    raise SystemExit(f"Expected one RU ligature, found: {ru_sequences}")
 base = ru_sequences[0]
 print("RU ligature glyph:", base)
-print("COLR base exists:", base in font["COLR"].ColorLayers)
-print("COLR layers:", [(x.name, x.colorID) for x in font["COLR"].ColorLayers.get(base, [])])
-print("Glyph order contains target star layer:", stars_name in font.getGlyphOrder())
-if stars_name not in font["glyf"].glyphs:
-    raise SystemExit("Star-layer glyph name needs discovery from COLR output above.")
+print("Original RU layers:", [(x.name, x.colorID) for x in font["COLR"].ColorLayers[base]])
+print("Base metrics:", font["hmtx"][base], "bounds:", (font["glyf"][base].xMin, font["glyf"][base].yMin, font["glyf"][base].xMax, font["glyf"][base].yMax))
 assert font["COLR"].version == 0
 
 # Coordinates are mapped from the 900x600 Antilles reference into the
