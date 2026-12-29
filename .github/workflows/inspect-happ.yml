@@ -42,13 +42,15 @@ jobs:
             grep -RniE 'rememberLauncherForActivityResult|GetContent|OpenDocument|ImageBitmap|AsyncImage|Image\\(' jadx-out/sources | head -n 200 || true
           } > inspection-report.txt
 
-      - name: Upload decoded inspection
+      - name: Upload decoded inspection and rebuild inputs
         uses: actions/upload-artifact@v4
         with:
           name: happ-apk-inspection
           path: |
-            inspection-report.txt
+            Happ.apk
             apk-sha256.txt
+            inspection-report.txt
+            decoded/apktool.yml
             decoded/res/
             decoded/smali*/
             decoded/AndroidManifest.xml
