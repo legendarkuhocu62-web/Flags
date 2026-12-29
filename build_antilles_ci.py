@@ -92,20 +92,37 @@ font["COLR"].ColorLayers[base] = new_layers
 # FontTools recalculates maxp/head bounds when compiling the updated glyf table.
 font.save(OUTPUT)
 
-# Render the actual COLR base directly through a temporary private-use cmap alias.
-# This isolates COLR artwork from Pillow's handling of regional-indicator shaping.
-preview_font = TTFont(OUTPUT)
-for cmap_table in preview_font["cmap"].tables:
-    if cmap_table.isUnicode():
-        cmap_table.cmap[0xE000] = base
-preview_font.save("Twemoji_Antilles_preview.ttf")
-test = ImageFont.truetype("Twemoji_Antilles_preview.ttf", 300,
-                          layout_engine=ImageFont.Layout.RAQM)
-im = Image.new("RGBA", (500,350), (40,40,40,255))
-draw = ImageDraw.Draw(im)
-draw.text((20,20), "\ue000", font=test, embedded_color=True)
-im.save(PREVIEW)
-print("Preview bbox:", draw.textbbox((20,20), "\ue000", font=test, embedded_color=True))
+# Render the actual glyph outlines from the saved COLR layers.
+# Pillow/FreeType reports a zero-height bbox for this COLR font, so create
+# the preview from the exact outlines stored in the built TTF via SVG paths.
+from fontTools.pens.svgPathPen import SVGPathPen
+import cairosvg
+
+check = TTFont(OUTPUT)
+glyph_set = check.getGlyphSet()
+colors = {
+    "antilles_ci_bg": "#FFFFFF",
+    "antilles_ci_red": "#DC171D",
+    "antilles_ci_blue": "#012A87",
+    "antilles_ci_stars": "#FFFFFF",
+}
+parts = []
+for layer in check["COLR"].ColorLayers[base]:
+    pen = SVGPathPen(glyph_set)
+    glyph_set[layer.name].draw(pen)
+    parts.append(
+        f'<path d="{pen.getCommands()}" fill="{colors[layer.name]}"/>'
+    )
+svg = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="650" '
+    'viewBox="0 0 512 384">'
+    '<g transform="translate(0 384) scale(1 -1)">'
+    + "".join(parts)
+    + '</g></svg>'
+)
+cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=PREVIEW,
+                 output_width=900, output_height=675)
+print("Rendered outline preview:", PREVIEW)
 # Verify RU points to the new four layers and Faroe Islands substitution remains.
 check = TTFont(OUTPUT)
 assert [x.name for x in check["COLR"].ColorLayers[base]] == [x[0] for x in specs]
