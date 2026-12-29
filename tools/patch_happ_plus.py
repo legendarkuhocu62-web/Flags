@@ -219,7 +219,14 @@ m = m.replace('android:authorities="su.happ.proxyutility.', 'android:authorities
 m = m.replace('android:name="su.happ.proxyutility.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"', 'android:name="su.happ.proxyutility.plus.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"')
 manifest.write_text(m)
 
-strings = root / "res/values/strings.xml"
+# Keep the FileProvider authority in bytecode synchronized with the renamed manifest authority.
+for smali_file in root.glob("smali*/**/*.smali"):
+    bytecode = smali_file.read_text(errors="ignore")
+    updated = bytecode.replace('"su.happ.proxyutility.provider"', '"su.happ.proxyutility.plus.provider"')
+    if updated != bytecode:
+        smali_file.write_text(updated)
+
+strings = root / "res/values/strings.xml
 st = strings.read_text()
 st2 = re.sub(r'(<string name="app_name">).*?(</string>)', r'\1Happ+\2', st, count=1)
 assert st2 != st
