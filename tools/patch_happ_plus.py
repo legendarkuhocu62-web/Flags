@@ -81,14 +81,14 @@ old = """    const/4 v2, 0x0
 """
 new = """    const/4 v2, 0x0
     if-eqz v1, :cond_0
-    const v3, 0x01020000
+    const v3, 0x01020019
     invoke-virtual {v1, v3}, Landroid/view/View;->findViewById(I)Landroid/view/View;
     move-result-object v3
     if-eqz v3, :cond_0
     new-instance v4, Lng7;
     invoke-direct {v4, p0, v2}, Lng7;-><init>(Lsu/happ/proxyutility/ui/ServerActivity;B)V
     invoke-virtual {v3, v4}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
-    const v3, 0x01020001
+    const v3, 0x0102001a
     invoke-virtual {v1, v3}, Landroid/view/View;->findViewById(I)Landroid/view/View;
     move-result-object v3
     if-eqz v3, :cond_0
