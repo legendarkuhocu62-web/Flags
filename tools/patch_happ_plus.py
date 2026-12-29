@@ -53,10 +53,6 @@ assert layout_match, "menu_item_save resource ID not found"
 layout_id = layout_match.group(1)
 action_view_call = "    invoke-interface {v0}, Landroid/view/MenuItem;->getActionView()Landroid/view/View;\n"
 assert action_view_call in s, "getActionView call not found"
-s = s.replace(action_view_call,
-    f"    const v2, {layout_id}\n"
-    "    invoke-interface {v0, v2}, Landroid/view/MenuItem;->setActionView(I)Landroid/view/MenuItem;\n"
-    "    invoke-interface {v0}, Landroid/view/MenuItem;->getActionView()Landroid/view/View;\n", 1)
 # Add a dedicated always-visible toolbar action, independent of the save action view.
 menu_anchor = "    invoke-virtual {v0, v1, p1}, Landroid/view/MenuInflater;->inflate(ILandroid/view/Menu;)V\n"
 menu_insert = menu_anchor + "    const/4 v2, 0x0\n    const v3, 0x7f0b7ffe\n    const-string v4, \"\"\n    invoke-interface {p1, v2, v3, v2, v4}, Landroid/view/Menu;->add(IIILjava/lang/CharSequence;)Landroid/view/MenuItem;\n    move-result-object v2\n    const v3, 0x7f080831\n    invoke-interface {v2, v3}, Landroid/view/MenuItem;->setIcon(I)Landroid/view/MenuItem;\n    const/4 v3, 0x2\n    invoke-interface {v2, v3}, Landroid/view/MenuItem;->setShowAsAction(I)V\n"
@@ -211,29 +207,15 @@ listener.write_text(""".class public final Lsu/happ/proxyutility/plus/FlagPicker
 
 layout = root / "res/layout/menu_item_save.xml"
 layout.write_text("""<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="48dp"
     android:layout_height="match_parent"
-    android:orientation="horizontal">
-    <ImageView
-        android:layout_width="48dp"
-        android:layout_height="match_parent"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:contentDescription="Choose profile flag"
-        android:focusable="true"
-        android:padding="12dp"
-        android:src="@drawable/icon_edit" />
-    <ImageView
-        android:layout_width="48dp"
-        android:layout_height="match_parent"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:contentDescription="Save profile"
-        android:focusable="true"
-        android:padding="12dp"
-        android:src="@drawable/ic_action_done" />
-</LinearLayout>
+    android:background="?android:attr/selectableItemBackgroundBorderless"
+    android:clickable="true"
+    android:contentDescription="Save profile"
+    android:focusable="true"
+    android:padding="12dp"
+    android:src="@drawable/ic_action_done" />
 """)
 
 m = manifest.read_text()
