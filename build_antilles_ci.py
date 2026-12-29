@@ -93,11 +93,12 @@ font["COLR"].ColorLayers[base] = new_layers
 font.save(OUTPUT)
 
 # Render the real modified TTF, not a separately drawn mockup.
-test = ImageFont.truetype(OUTPUT, 300)
+test = ImageFont.truetype(OUTPUT, 300, layout_engine=ImageFont.Layout.RAQM)
 im = Image.new("RGBA", (500,350), (40,40,40,255))
 ImageDraw.Draw(im).text((20,20), "\U0001F1F7\U0001F1FA",
                         font=test, embedded_color=True)
 im.save(PREVIEW)
+print("Rendered bbox:", ImageDraw.Draw(Image.new("RGBA",(500,350))).textbbox((20,20), "\\U0001F1F7\\U0001F1FA", font=test, embedded_color=True))
 
 # Verify RU points to the new four layers and Faroe Islands substitution remains.
 check = TTFont(OUTPUT)
