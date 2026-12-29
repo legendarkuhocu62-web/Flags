@@ -53,11 +53,6 @@ assert layout_match, "menu_item_save resource ID not found"
 layout_id = layout_match.group(1)
 action_view_call = "    invoke-interface {v0}, Landroid/view/MenuItem;->getActionView()Landroid/view/View;\n"
 assert action_view_call in s, "getActionView call not found"
-# Add a dedicated always-visible toolbar action, independent of the save action view.
-menu_anchor = "    invoke-virtual {v0, v1, p1}, Landroid/view/MenuInflater;->inflate(ILandroid/view/Menu;)V\n"
-menu_insert = "    const/4 v2, 0x0\n    const v3, 0x7f0b7ffe\n    const-string v4, \"\"\n    invoke-interface {p1, v2, v3, v2, v4}, Landroid/view/Menu;->add(IIILjava/lang/CharSequence;)Landroid/view/MenuItem;\n    move-result-object v2\n    const v3, 0x7f080831\n    invoke-interface {v2, v3}, Landroid/view/MenuItem;->setIcon(I)Landroid/view/MenuItem;\n    const/4 v3, 0x2\n    invoke-interface {v2, v3}, Landroid/view/MenuItem;->setShowAsAction(I)V\n" + menu_anchor
-assert menu_anchor in s
-s = s.replace(menu_anchor, menu_insert, 1)
 old = ".method public final onCreateOptionsMenu(Landroid/view/Menu;)Z\n    .locals 4\n"
 assert old in s
 s = s.replace(old, ".method public final onCreateOptionsMenu(Landroid/view/Menu;)Z\n    .locals 5\n", 1)
@@ -86,19 +81,24 @@ old = """    const/4 v2, 0x0
 """
 new = """    const/4 v2, 0x0
     if-eqz v1, :cond_0
-    new-instance v3, Lng7;
-    invoke-direct {v3, p0, v2}, Lng7;-><init>(Lsu/happ/proxyutility/ui/ServerActivity;B)V
-    invoke-virtual {v1, v3}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+    const v3, 0x01020000
+    invoke-virtual {v1, v3}, Landroid/view/View;->findViewById(I)Landroid/view/View;
+    move-result-object v3
+    if-eqz v3, :cond_0
+    new-instance v4, Lng7;
+    invoke-direct {v4, p0, v2}, Lng7;-><init>(Lsu/happ/proxyutility/ui/ServerActivity;B)V
+    invoke-virtual {v3, v4}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+    const v3, 0x01020001
+    invoke-virtual {v1, v3}, Landroid/view/View;->findViewById(I)Landroid/view/View;
+    move-result-object v3
+    if-eqz v3, :cond_0
+    new-instance v4, Lsu/happ/proxyutility/plus/FlagPickerClickListener;
+    invoke-direct {v4, p0}, Lsu/happ/proxyutility/plus/FlagPickerClickListener;-><init>(Lsu/happ/proxyutility/ui/ServerActivity;)V
+    invoke-virtual {v3, v4}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
     :cond_0
 """
 assert old in s
 s = s.replace(old, new, 1)
-
-# Route the new toolbar item to the image picker.
-select_anchor = "    move-result v0\n\n    .line 8\n    sget v1, Lwd6;->save_config:I\n"
-select_insert = "    move-result v0\n    const v1, 0x7f0b7ffe\n    if-ne v0, v1, :check_save_item\n    invoke-virtual {p0}, Lsu/happ/proxyutility/ui/ServerActivity;->openFlagPicker()V\n    const/4 p0, 0x1\n    return p0\n    :check_save_item\n\n    .line 8\n    sget v1, Lwd6;->save_config:I\n"
-assert select_anchor in s
-s = s.replace(select_anchor, select_insert, 1)
 
 methods = """
 
@@ -196,15 +196,27 @@ listener.write_text(""".class public final Lsu/happ/proxyutility/plus/FlagPicker
 
 layout = root / "res/layout/menu_item_save.xml"
 layout.write_text("""<?xml version="1.0" encoding="utf-8"?>
-<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="48dp"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
     android:layout_height="match_parent"
-    android:background="?android:attr/selectableItemBackgroundBorderless"
-    android:clickable="true"
-    android:contentDescription="Save profile"
-    android:focusable="true"
-    android:padding="12dp"
-    android:src="@drawable/ic_action_done" />
+    android:orientation="horizontal">
+    <ImageView
+        android:id="@android:id/button2"
+        android:layout_width="48dp"
+        android:layout_height="match_parent"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Choose custom flag"
+        android:padding="12dp"
+        android:src="@drawable/icon_edit" />
+    <ImageView
+        android:id="@android:id/button1"
+        android:layout_width="48dp"
+        android:layout_height="match_parent"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Save profile"
+        android:padding="12dp"
+        android:src="@drawable/ic_action_done" />
+</LinearLayout>
 """)
 
 m = manifest.read_text()
