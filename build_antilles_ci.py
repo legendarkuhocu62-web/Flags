@@ -27,7 +27,7 @@ base = ru[0]
 
 # Keep the original Twemoji flag cell bounds and advance.
 original_layers = font["COLR"].ColorLayers[base]
-xs, ys, xe, ye = 0, 7, 512, 377
+xs, ys, xe, ye = 0, 0, 512, 384
 advance, lsb = font["hmtx"][base]
 print("RU target:", base, "advance:", advance, "old layers:",
       [(x.name, x.colorID) for x in original_layers])
