@@ -65,3 +65,5 @@ print("Preview", PREVIEW)
 print("Star contours:", len(check["glyf"][stars_name].coordinates))
 print("Star bounds:", (check["glyf"][stars_name].xMin, check["glyf"][stars_name].yMin,
                        check["glyf"][stars_name].xMax, check["glyf"][stars_name].yMax))
+
+print('Build finished; original sequence and COLR base preserved.')
