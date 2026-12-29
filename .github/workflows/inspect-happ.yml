@@ -59,6 +59,18 @@ jobs:
           find compose-inspection -maxdepth 8 -type f -print | sort
           du -sh compose-inspection
 
+      - name: Extract focused Compose profile editor candidates
+        if: always()
+        run: |
+          {
+            echo "=== Candidate source files ==="
+            grep -RIlE --include='*.java' 'JsonObject|JsonElement|JsonParser|JSONObject|kotlinx\.serialization|Json\.decode|ProfileEditor|EditProfile|profile.*json|json.*profile' jadx-out/sources | head -n 120 || true
+            echo
+            echo "=== Relevant declarations and UI callbacks ==="
+            grep -RInE --include='*.java' '(@Composable|fun .*Profile|Profile.*Screen|JsonObject|JSONObject|Json\.decode|rememberLauncherForActivityResult|ActivityResultContracts|combinedClickable|detectTapGestures|IconButton)' jadx-out/sources | head -n 500 || true
+          } > compose-inspection/focused-profile-candidates.txt
+          sed -n '1,500p' compose-inspection/focused-profile-candidates.txt
+
       - name: Upload Compose inspection report
         if: always()
         uses: actions/upload-artifact@v4
