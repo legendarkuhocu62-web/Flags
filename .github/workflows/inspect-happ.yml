@@ -30,7 +30,7 @@ jobs:
         run: |
           java -jar apktool.jar d -f Happ.apk -o decoded
           mkdir -p jadx-out
-          ./jadx/bin/jadx -d jadx-out Happ.apk
+          ./jadx/bin/jadx -d jadx-out Happ.apk || echo "JADX reported decompilation errors; keeping partial output."
           {
             echo '## APK identity'
             grep -E 'package=|versionCode|versionName' decoded/apktool.yml || true
@@ -39,7 +39,7 @@ jobs:
             grep -RniE 'ProfileDetails|ServerActivity|ProfileRoutingSettings|emoji|flag' jadx-out/sources | head -n 250 || true
             echo
             echo '## Compose and image-picker references'
-            grep -RniE 'rememberLauncherForActivityResult|GetContent|OpenDocument|ImageBitmap|AsyncImage|Image\(' jadx-out/sources | head -n 200 || true
+            grep -RniE 'rememberLauncherForActivityResult|GetContent|OpenDocument|ImageBitmap|AsyncImage|Image\\(' jadx-out/sources | head -n 200 || true
           } > inspection-report.txt
 
       - name: Upload decoded inspection
