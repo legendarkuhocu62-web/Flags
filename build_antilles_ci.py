@@ -103,9 +103,9 @@ test = ImageFont.truetype("Twemoji_Antilles_preview.ttf", 300,
                           layout_engine=ImageFont.Layout.RAQM)
 im = Image.new("RGBA", (500,350), (40,40,40,255))
 draw = ImageDraw.Draw(im)
-draw.text((20,20), "\\ue000", font=test, embedded_color=True)
+draw.text((20,20), "\ue000", font=test, embedded_color=True)
 im.save(PREVIEW)
-print("Preview bbox:", draw.textbbox((20,20), "\\ue000", font=test, embedded_color=True))
+print("Preview bbox:", draw.textbbox((20,20), "\ue000", font=test, embedded_color=True))
 # Verify RU points to the new four layers and Faroe Islands substitution remains.
 check = TTFont(OUTPUT)
 assert [x.name for x in check["COLR"].ColorLayers[base]] == [x[0] for x in specs]
