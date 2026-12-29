@@ -48,12 +48,9 @@ jobs:
         run: |
           mkdir -p compose-inspection/sources
           # Build a compact index of Compose declarations and profile/JSON-related code.
-          grep -RInE 'androidx\\.compose|@Composable|Json|JSON|profile|Profile' jadx-out/sources \\
-            --include='*.java' > compose-inspection/compose-profile-index.txt || true
-          grep -RIlE 'androidx\\.compose\\.runtime|@Composable' jadx-out/sources \\
-            --include='*.java' > compose-inspection/compose-files.txt || true
-          grep -RIlE 'Json|JSON|profile|Profile' jadx-out/sources \\
-            --include='*.java' > compose-inspection/profile-json-files.txt || true
+          grep -RInE --include='*.java' 'androidx\.compose|@Composable|Json|JSON|profile|Profile' jadx-out/sources > compose-inspection/compose-profile-index.txt || true
+          grep -RIlE --include='*.java' 'androidx\.compose\.runtime|@Composable' jadx-out/sources > compose-inspection/compose-files.txt || true
+          grep -RIlE --include='*.java' 'Json|JSON|profile|Profile' jadx-out/sources > compose-inspection/profile-json-files.txt || true
           # Preserve likely screen implementations and their nearby helper classes.
           cat compose-inspection/compose-files.txt compose-inspection/profile-json-files.txt 2>/dev/null \\
             | sort -u | while IFS= read -r file; do
