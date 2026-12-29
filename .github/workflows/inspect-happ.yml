@@ -67,7 +67,9 @@ jobs:
 
       - name: Build and sign separate Happ+ APK
         run: |
-          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"\n          java -jar apktool.jar b --aapt "$BUILD_TOOLS/aapt2" decoded -o HappPlus-unsigned.apk
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          test -x "$BUILD_TOOLS/aapt2"
+          java -jar apktool.jar b --aapt "$BUILD_TOOLS/aapt2" decoded -o HappPlus-unsigned.apk
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           "$BUILD_TOOLS/zipalign" -f -v 4 HappPlus-unsigned.apk HappPlus-aligned.apk
           keytool -genkeypair -v -keystore happplus-release.jks -storepass happplus-temp-pass -keypass happplus-temp-pass -alias happplus -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Happ Plus"
