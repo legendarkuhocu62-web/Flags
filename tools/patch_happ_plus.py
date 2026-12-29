@@ -226,7 +226,7 @@ for smali_file in root.glob("smali*/**/*.smali"):
     if updated != bytecode:
         smali_file.write_text(updated)
 
-strings = root / "res/values/strings.xml
+strings = root / "res/values/strings.xml"
 st = strings.read_text()
 st2 = re.sub(r'(<string name="app_name">).*?(</string>)', r'\1Happ+\2', st, count=1)
 assert st2 != st
