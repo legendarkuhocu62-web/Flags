@@ -11,12 +11,27 @@ font = TTFont(SOURCE)
 base = "glyph00257"
 stars_name = "glyph14509"
 
-if base not in font["glyf"].glyphs:
-    print("GLYPH ORDER SAMPLE:", font.getGlyphOrder()[:40])
-    print("GLYPH NAMES AROUND 257:", font.getGlyphOrder()[240:270])
-    print("TABLES:", font.keys())
-    raise SystemExit("Base glyph name differs in official Mozilla release; inspect diagnostics.")
-assert stars_name in font["glyf"].glyphs, f"Missing COLR star layer: {stars_name}"
+# Discover the flag ligature from GSUB instead of relying on local glyph IDs.
+from fontTools.ttLib.tables import otTables
+gsub = font["GSUB"].table
+ru_sequences = []
+for lookup in gsub.LookupList.Lookup:
+    if lookup.LookupType == 4:
+        for subtable in lookup.SubTable:
+            for first, ligatures in subtable.ligatures.items():
+                if first.lower() in ("u1f1f7", "u1f1f7".upper()):
+                    for lig in ligatures:
+                        if lig.Component == ["u1f1fa"]:
+                            ru_sequences.append(lig.LigGlyph)
+if not ru_sequences:
+    raise SystemExit("Could not locate RU flag ligature in GSUB")
+base = ru_sequences[0]
+print("RU ligature glyph:", base)
+print("COLR base exists:", base in font["COLR"].ColorLayers)
+print("COLR layers:", [(x.name, x.colorID) for x in font["COLR"].ColorLayers.get(base, [])])
+print("Glyph order contains target star layer:", stars_name in font.getGlyphOrder())
+if stars_name not in font["glyf"].glyphs:
+    raise SystemExit("Star-layer glyph name needs discovery from COLR output above.")
 assert font["COLR"].version == 0
 
 # Coordinates are mapped from the 900x600 Antilles reference into the
