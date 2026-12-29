@@ -71,6 +71,42 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs HappPlus.apk
           sha256sum HappPlus.apk | tee HappPlus-sha256.txt
 
+      - name: Runtime smoke test on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euxo pipefail
+            adb install -r HappPlus.apk
+            adb shell am force-stop su.happ.proxyutility.plus
+            adb shell monkey -p su.happ.proxyutility.plus -c android.intent.category.LAUNCHER 1
+            sleep 20
+            adb shell dumpsys activity activities | tee emulator-activities.txt
+            grep -q 'su.happ.proxyutility.plus' emulator-activities.txt
+            adb logcat -d -t 5000 > emulator-logcat.txt
+            if grep -E 'FATAL EXCEPTION|Process: su.happ.proxyutility.plus' emulator-logcat.txt; then
+              echo "Happ+ crashed during launch"
+              exit 1
+            fi
+            adb shell uiautomator dump /sdcard/window.xml
+            adb pull /sdcard/window.xml emulator-window.xml
+            adb exec-out screencap -p > emulator-home.png
+      - name: Upload Android runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: happ-plus-runtime-test
+          path: |
+            emulator-activities.txt
+            emulator-logcat.txt
+            emulator-window.xml
+            emulator-home.png
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload inspection and Happ+ APK
         uses: actions/upload-artifact@v4
         with:
