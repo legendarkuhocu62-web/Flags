@@ -120,6 +120,7 @@ for layer in check["COLR"].ColorLayers[base]:
 svg = (
     '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="650" '
     'viewBox="0 0 512 384">'
+    '<rect x="0" y="0" width="512" height="384" fill="#FFFFFF"/>'
     '<g transform="translate(0 384) scale(1 -1)">'
     + "".join(parts)
     + '</g></svg>'
