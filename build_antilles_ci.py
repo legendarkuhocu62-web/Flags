@@ -70,6 +70,7 @@ specs = [
 
 order = font.getGlyphOrder()
 palette = font["CPAL"].palettes[0]
+base_color_id = len(palette)
 layer_type = type(original_layers[0])
 new_layers = []
 for offset, (name, polygons, bgra) in enumerate(specs):
@@ -79,9 +80,11 @@ for offset, (name, polygons, bgra) in enumerate(specs):
     glyph.recalcBounds(font["glyf"])
     font["glyf"].glyphs[name] = glyph
     font["hmtx"][name] = (advance, lsb)
-    color_id = len(palette)
-    palette.append(Color(*bgra))
+    color_id = base_color_id + offset
+    for pal in font["CPAL"].palettes:
+        pal.append(Color(*bgra))
     new_layers.append(layer_type(name, color_id))
+font["CPAL"].numPaletteEntries = base_color_id + len(specs)
 
 font.setGlyphOrder(order)
 font["COLR"].ColorLayers[base] = new_layers
