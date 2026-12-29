@@ -22,7 +22,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y openjdk-17-jre-headless
-          curl -L --fail https://github.com/iBotPeaches/Apktool/releases/latest/download/apktool_2.12.1.jar -o apktool.jar
+          curl -L --fail https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_2.12.1.jar -o apktool.jar
           curl -L --fail https://github.com/skylot/jadx/releases/latest/download/jadx-1.5.3.zip -o jadx.zip
           unzip -q jadx.zip -d jadx
 
