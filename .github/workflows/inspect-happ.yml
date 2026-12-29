@@ -50,6 +50,7 @@ jobs:
             inspection-report.txt
             apk-sha256.txt
             decoded/res/
+            decoded/smali*/
             decoded/AndroidManifest.xml
             jadx-out/sources/
           retention-days: 7
