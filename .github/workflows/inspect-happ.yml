@@ -1,18 +1,22 @@
-name: Inspect Happ APK
+name: Inspect and Build Happ+
 
 on:
   workflow_dispatch:
   push:
     paths:
       - ".github/workflows/inspect-happ.yml"
+      - "tools/patch_happ_plus.py"
 
 permissions:
   contents: read
 
 jobs:
-  inspect:
+  inspect-and-build:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout patch scripts
+        uses: actions/checkout@v4
+
       - name: Download Happ release APK
         run: |
           curl -L --fail --retry 3 \
@@ -29,33 +33,43 @@ jobs:
           curl -L --fail https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip -o jadx.zip
           unzip -q jadx.zip -d jadx
 
-      - name: Decode resources and inspect code
+      - name: Decode original APK
         run: |
           java -jar apktool.jar d -f Happ.apk -o decoded
           mkdir -p jadx-out
           ./jadx/bin/jadx -d jadx-out Happ.apk || echo "JADX reported decompilation errors; keeping partial output."
-          {
-            echo '## APK identity'
-            grep -E 'package=|versionCode|versionName' decoded/apktool.yml || true
-            echo
-            echo '## Profile-related source locations'
-            grep -RniE 'ProfileDetails|ServerActivity|ProfileRoutingSettings|emoji|flag' jadx-out/sources | head -n 250 || true
-            echo
-            echo '## Compose and image-picker references'
-            grep -RniE 'rememberLauncherForActivityResult|GetContent|OpenDocument|ImageBitmap|AsyncImage|Image\\(' jadx-out/sources | head -n 200 || true
-          } > inspection-report.txt
 
-      - name: Upload decoded inspection and rebuild inputs
+      - name: Patch Happ+ features
+        run: |
+          python3 tools/patch_happ_plus.py decoded
+          grep -q 'Happ+' decoded/res/values/strings.xml
+          grep -q 'su.happ.proxyutility.plus' decoded/AndroidManifest.xml
+          grep -q 'openFlagPicker' decoded/smali_classes2/su/happ/proxyutility/ui/ServerActivity.smali
+
+      - name: Install Android build tools
+        uses: android-actions/setup-android@v3
+
+      - name: Build and sign separate Happ+ APK
+        run: |
+          sdkmanager "build-tools;35.0.0" "platforms;android-35"
+          java -jar apktool.jar b decoded -o HappPlus-unsigned.apk
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          "$BUILD_TOOLS/zipalign" -f -v 4 HappPlus-unsigned.apk HappPlus-aligned.apk
+          keytool -genkeypair -v -keystore happplus-release.jks -storepass happplus-temp-pass -keypass happplus-temp-pass -alias happplus -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Happ Plus"
+          "$BUILD_TOOLS/apksigner" sign --ks happplus-release.jks --ks-key-alias happplus --ks-pass pass:happplus-temp-pass --key-pass pass:happplus-temp-pass --out HappPlus.apk HappPlus-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs HappPlus.apk
+          sha256sum HappPlus.apk | tee HappPlus-sha256.txt
+          aapt dump badging HappPlus.apk | head -n 2 || true
+
+      - name: Upload inspection and Happ+ APK
         uses: actions/upload-artifact@v4
         with:
-          name: happ-apk-inspection
+          name: happ-plus-build
           path: |
+            HappPlus.apk
+            HappPlus-sha256.txt
             Happ.apk
             apk-sha256.txt
-            inspection-report.txt
             decoded/apktool.yml
-            decoded/res/
-            decoded/smali*/
-            decoded/AndroidManifest.xml
-            jadx-out/sources/
+            inspection-report.txt
           retention-days: 7
