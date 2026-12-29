@@ -11,7 +11,11 @@ font = TTFont(SOURCE)
 base = "glyph00257"
 stars_name = "glyph14509"
 
-assert base in font["glyf"].glyphs, f"Missing base glyph: {base}"
+if base not in font["glyf"].glyphs:
+    print("GLYPH ORDER SAMPLE:", font.getGlyphOrder()[:40])
+    print("GLYPH NAMES AROUND 257:", font.getGlyphOrder()[240:270])
+    print("TABLES:", font.keys())
+    raise SystemExit("Base glyph name differs in official Mozilla release; inspect diagnostics.")
 assert stars_name in font["glyf"].glyphs, f"Missing COLR star layer: {stars_name}"
 assert font["COLR"].version == 0
 
