@@ -51,12 +51,12 @@ public_xml = (root / "res/values/public.xml").read_text()
 layout_match = re.search(r'<public type="layout" name="menu_item_save" id="(0x[0-9a-fA-F]+)"', public_xml)
 assert layout_match, "menu_item_save resource ID not found"
 layout_id = layout_match.group(1)
-action_view_call = "    invoke-interface {v0}, Landroid/view/MenuItem;->getActionView()Landroid/view/View;\\n"
+action_view_call = "    invoke-interface {v0}, Landroid/view/MenuItem;->getActionView()Landroid/view/View;\n"
 assert action_view_call in s, "getActionView call not found"
 s = s.replace(action_view_call,
-    f"    const v2, {layout_id}\\n"
-    "    invoke-interface {v0, v2}, Landroid/view/MenuItem;->setActionView(I)Landroid/view/MenuItem;\\n"
-    "    invoke-interface {v0}, Landroid/view/MenuItem;->getActionView()Landroid/view/View;\\n", 1)
+    f"    const v2, {layout_id}\n"
+    "    invoke-interface {v0, v2}, Landroid/view/MenuItem;->setActionView(I)Landroid/view/MenuItem;\n"
+    "    invoke-interface {v0}, Landroid/view/MenuItem;->getActionView()Landroid/view/View;\n", 1)
 old = ".method public final onCreateOptionsMenu(Landroid/view/Menu;)Z\n    .locals 4\n"
 assert old in s
 s = s.replace(old, ".method public final onCreateOptionsMenu(Landroid/view/Menu;)Z\n    .locals 5\n", 1)
