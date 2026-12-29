@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   inspect-and-build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     steps:
       - name: Checkout patch scripts
         uses: actions/checkout@v4
@@ -75,7 +75,7 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs HappPlus.apk
           sha256sum HappPlus.apk | tee HappPlus-sha256.txt
 
-      - name: Runtime smoke test on Android emulator
+      - name: Runtime smoke test on ARM Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
@@ -84,6 +84,7 @@ jobs:
           arch: arm64-v8a
           profile: pixel_2
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off
           script: |
             set -euxo pipefail
             adb install -r HappPlus.apk
