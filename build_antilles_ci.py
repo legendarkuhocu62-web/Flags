@@ -1,90 +1,121 @@
 from fontTools.ttLib import TTFont
 from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib.tables.C_P_A_L_ import Color
 from PIL import Image, ImageDraw, ImageFont
-import math, os
+import math
 
 SOURCE = "Twemoji.Mozilla.ttf"
 OUTPUT = "Twemoji_Antilles.ttf"
 PREVIEW = "antilles_font_preview.png"
 
 font = TTFont(SOURCE)
-base = "glyph00257"
-stars_name = "glyph14509"
-
-# Discover the exact RU flag ligature from GSUB.
-gsub = font["GSUB"].table
-ru_sequences = []
-for lookup in gsub.LookupList.Lookup:
-    if lookup.LookupType == 4:
-        for subtable in lookup.SubTable:
-            for first, ligatures in subtable.ligatures.items():
-                if first.lower() == "u1f1f7":
-                    for lig in ligatures:
-                        if lig.Component == ["u1f1fa"]:
-                            ru_sequences.append(lig.LigGlyph)
-if len(ru_sequences) != 1:
-    raise SystemExit(f"Expected one RU ligature, found: {ru_sequences}")
-base = ru_sequences[0]
-print("RU ligature glyph:", base)
-print("Original RU layers:", [(x.name, x.colorID) for x in font["COLR"].ColorLayers[base]])
-print("Base metrics:", font["hmtx"][base])
-for layer in font["COLR"].ColorLayers[base]:
-    g = font["glyf"][layer.name]
-    g.recalcBounds(font["glyf"])
-    print("LAYER", layer.name, "color", layer.colorID, "metrics", font["hmtx"][layer.name], "bounds", (g.xMin,g.yMin,g.xMax,g.yMax), "contours", g.numberOfContours)
-print("PALETTE SIZE", len(font["CPAL"].palettes[0]))
-print("PALETTE COLORS", [(i, p) for i,p in enumerate(font["CPAL"].palettes[0]) if i in (32,171,172)])
 assert font["COLR"].version == 0
 
-# Coordinates are mapped from the 900x600 Antilles reference into the
-# existing flag artwork bounds: x=38..1238, y=-50..750 (Y axis inverted).
-def map_xy(x, y):
-    return round(38 + x * (1200 / 900)), round(750 - y * (800 / 600))
+# Find the exact regional-indicator sequence RU in GSUB.
+ru = []
+for lookup in font["GSUB"].table.LookupList.Lookup:
+    if lookup.LookupType != 4:
+        continue
+    for subtable in lookup.SubTable:
+        for first, ligatures in subtable.ligatures.items():
+            if first.lower() == "u1f1f7":
+                for lig in ligatures:
+                    if lig.Component == ["u1f1fa"]:
+                        ru.append(lig.LigGlyph)
+assert len(ru) == 1, f"RU ligature ambiguity: {ru}"
+base = ru[0]
 
-def star_points(cx, cy, outer=32, inner=14.1):
+# Keep the original Twemoji flag cell bounds and advance.
+original_layers = font["COLR"].ColorLayers[base]
+xs, ys, xe, ye = 0, 7, 512, 377
+advance, lsb = font["hmtx"][base]
+print("RU target:", base, "advance:", advance, "old layers:",
+      [(x.name, x.colorID) for x in original_layers])
+
+def map_xy(x, y):
+    return (round(xs + x * (xe-xs) / 900),
+            round(ye - y * (ye-ys) / 600))
+
+def make_star(cx, cy, outer=30, inner=13.2):
     points = []
     for i in range(10):
         radius = outer if i % 2 == 0 else inner
-        angle = -math.pi / 2 + i * math.pi / 5
-        points.append(map_xy(cx + radius * math.cos(angle),
-                             cy + radius * math.sin(angle)))
+        angle = -math.pi/2 + i*math.pi/5
+        points.append(map_xy(cx+radius*math.cos(angle),
+                             cy+radius*math.sin(angle)))
     return points
 
-# Five star centers taken from the canonical Antilles flag layout.
-centers = [(450, 232), (316, 287), (584, 287), (395, 365), (505, 365)]
-pen = TTGlyphPen(None)
-for cx, cy in centers:
-    pts = star_points(cx, cy)
-    pen.moveTo(pts[0])
-    for point in pts[1:]:
-        pen.lineTo(point)
-    pen.closePath()
+def polygon_glyph(polygons):
+    pen = TTGlyphPen(None)
+    for points in polygons:
+        pen.moveTo(points[0])
+        for p in points[1:]:
+            pen.lineTo(p)
+        pen.closePath()
+    return pen.glyph()
 
-font["glyf"].glyphs[stars_name] = pen.glyph()
-font["glyf"].glyphs[stars_name].recalcBounds(font["glyf"])
-# Keep the layer's original advance and side bearing.
-font["glyf"].glyphs[base].recalcBounds(font["glyf"])
-font["head"].xMin = min(g.xMin for g in font["glyf"].glyphs.values() if hasattr(g, "xMin"))
-font["head"].yMin = min(g.yMin for g in font["glyf"].glyphs.values() if hasattr(g, "yMin"))
-font["head"].xMax = max(g.xMax for g in font["glyf"].glyphs.values() if hasattr(g, "xMax"))
-font["head"].yMax = max(g.yMax for g in font["glyf"].glyphs.values() if hasattr(g, "yMax"))
+# Build a full white field, red vertical stripe, blue horizontal stripe,
+# and the five original Antilles stars directly in final font coordinates.
+def rect(x0,y0,x1,y1):
+    return [map_xy(x0,y0),map_xy(x1,y0),map_xy(x1,y1),map_xy(x0,y1)]
+
+specs = [
+    ("antilles_ci_bg", [rect(0,0,900,600)], (255,255,255,255)),
+    ("antilles_ci_red", [rect(350,0,550,600)], (29,23,220,255)),
+    ("antilles_ci_blue", [rect(0,200,900,400)], (135,42,1,255)),
+    ("antilles_ci_stars",
+     [make_star(*p) for p in [(450,232),(316,287),(584,287),(395,365),(505,365)]],
+     (255,255,255,255)),
+]
+
+order = font.getGlyphOrder()
+palette = font["CPAL"].palettes[0]
+layer_type = type(original_layers[0])
+new_layers = []
+for offset, (name, polygons, bgra) in enumerate(specs):
+    if name not in order:
+        order.append(name)
+    glyph = polygon_glyph(polygons)
+    glyph.recalcBounds(font["glyf"])
+    font["glyf"].glyphs[name] = glyph
+    font["hmtx"][name] = (advance, lsb)
+    color_id = len(palette)
+    palette.append(Color(*bgra))
+    new_layers.append(layer_type(name, color_id))
+
+font.setGlyphOrder(order)
+font["COLR"].ColorLayers[base] = new_layers
+
+# Update global font bounds after adding the new outlines.
+all_glyphs = font["glyf"].glyphs.values()
+for g in all_glyphs:
+    if g.numberOfContours >= 0:
+        g.recalcBounds(font["glyf"])
+font["head"].xMin = min(getattr(g,"xMin",0) for g in all_glyphs)
+font["head"].yMin = min(getattr(g,"yMin",0) for g in all_glyphs)
+font["head"].xMax = max(getattr(g,"xMax",0) for g in all_glyphs)
+font["head"].yMax = max(getattr(g,"yMax",0) for g in all_glyphs)
 font.save(OUTPUT)
 
-# Render the actual modified font using FreeType/Pillow.
-test_font = ImageFont.truetype(OUTPUT, 300)
-im = Image.new("RGBA", (500, 350), (40, 40, 40, 255))
-ImageDraw.Draw(im).text((20, 20), "\U0001F1F7\U0001F1FA",
-                        font=test_font, embedded_color=True)
+# Render the real modified TTF, not a separately drawn mockup.
+test = ImageFont.truetype(OUTPUT, 300)
+im = Image.new("RGBA", (500,350), (40,40,40,255))
+ImageDraw.Draw(im).text((20,20), "\U0001F1F7\U0001F1FA",
+                        font=test, embedded_color=True)
 im.save(PREVIEW)
 
-# Structural checks: RU still maps to the same COLR base and FO glyph is untouched.
+# Verify RU points to the new four layers and Faroe Islands substitution remains.
 check = TTFont(OUTPUT)
-assert check["COLR"].version == 0
-assert check["hmtx"]["glyph00257"] == font["hmtx"]["glyph00257"]
-print("Built", OUTPUT)
-print("Preview", PREVIEW)
-print("Star contours:", len(check["glyf"][stars_name].coordinates))
-print("Star bounds:", (check["glyf"][stars_name].xMin, check["glyf"][stars_name].yMin,
-                       check["glyf"][stars_name].xMax, check["glyf"][stars_name].yMax))
-
-print('Build finished; original sequence and COLR base preserved.')
+assert [x.name for x in check["COLR"].ColorLayers[base]] == [x[0] for x in specs]
+assert check["hmtx"][base] == (advance,lsb)
+fo = []
+for lookup in check["GSUB"].table.LookupList.Lookup:
+    if lookup.LookupType == 4:
+        for subtable in lookup.SubTable:
+            for first, ligatures in subtable.ligatures.items():
+                if first.lower() == "u1f1eb":
+                    for lig in ligatures:
+                        if lig.Component == ["u1f1f4"]:
+                            fo.append(lig.LigGlyph)
+assert fo, "Faroe Islands ligature missing"
+print("SUCCESS", OUTPUT, PREVIEW, "RU layers replaced; FO GSUB preserved:", fo)
