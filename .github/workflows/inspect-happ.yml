@@ -1,0 +1,55 @@
+name: Inspect Happ APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Happ release APK
+        run: |
+          curl -L --fail --retry 3 \
+            'https://github.com/legendarkuhocu62-web/Flags/releases/download/%23opoij/Happ.apk' \
+            -o Happ.apk
+          sha256sum Happ.apk | tee apk-sha256.txt
+          unzip -t Happ.apk | tail -n 2
+
+      - name: Install inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openjdk-17-jre-headless
+          curl -L --fail https://github.com/iBotPeaches/Apktool/releases/latest/download/apktool_2.12.1.jar -o apktool.jar
+          curl -L --fail https://github.com/skylot/jadx/releases/latest/download/jadx-1.5.3.zip -o jadx.zip
+          unzip -q jadx.zip -d jadx
+
+      - name: Decode resources and inspect code
+        run: |
+          java -jar apktool.jar d -f Happ.apk -o decoded
+          mkdir -p jadx-out
+          ./jadx/bin/jadx -d jadx-out Happ.apk
+          {
+            echo '## APK identity'
+            grep -E 'package=|versionCode|versionName' decoded/apktool.yml || true
+            echo
+            echo '## Profile-related source locations'
+            grep -RniE 'ProfileDetails|ServerActivity|ProfileRoutingSettings|emoji|flag' jadx-out/sources | head -n 250 || true
+            echo
+            echo '## Compose and image-picker references'
+            grep -RniE 'rememberLauncherForActivityResult|GetContent|OpenDocument|ImageBitmap|AsyncImage|Image\(' jadx-out/sources | head -n 200 || true
+          } > inspection-report.txt
+
+      - name: Upload decoded inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: happ-apk-inspection
+          path: |
+            inspection-report.txt
+            apk-sha256.txt
+            decoded/res/
+            decoded/AndroidManifest.xml
+            jadx-out/sources/
+          retention-days: 7
