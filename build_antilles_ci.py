@@ -110,8 +110,12 @@ parts = []
 for layer in check["COLR"].ColorLayers[base]:
     pen = SVGPathPen(glyph_set)
     glyph_set[layer.name].draw(pen)
+    # SVGPathPen normalizes glyph coordinates to the glyph's xMin;
+    # restore the original font-space offset for correct placement.
+    x_offset = check["glyf"][layer.name].xMin
     parts.append(
-        f'<path d="{pen.getCommands()}" fill="{colors[layer.name]}"/>'
+        f'<path d="{pen.getCommands()}" '
+        f'transform="translate({x_offset} 0)" fill="{colors[layer.name]}"/>'
     )
 svg = (
     '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="650" '
