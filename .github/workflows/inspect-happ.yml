@@ -43,6 +43,35 @@ jobs:
           mkdir -p jadx-out
           ./jadx/bin/jadx -d jadx-out Happ.apk || echo "JADX reported decompilation errors; keeping partial output."
 
+      - name: Index Compose and JSON profile screens
+        if: always()
+        run: |
+          mkdir -p compose-inspection/sources
+          # Build a compact index of Compose declarations and profile/JSON-related code.
+          grep -RInE 'androidx\\.compose|@Composable|Json|JSON|profile|Profile' jadx-out/sources \\
+            --include='*.java' > compose-inspection/compose-profile-index.txt || true
+          grep -RIlE 'androidx\\.compose\\.runtime|@Composable' jadx-out/sources \\
+            --include='*.java' > compose-inspection/compose-files.txt || true
+          grep -RIlE 'Json|JSON|profile|Profile' jadx-out/sources \\
+            --include='*.java' > compose-inspection/profile-json-files.txt || true
+          # Preserve likely screen implementations and their nearby helper classes.
+          cat compose-inspection/compose-files.txt compose-inspection/profile-json-files.txt 2>/dev/null \\
+            | sort -u | while IFS= read -r file; do
+                [ -f "$file" ] || continue
+                cp --parents "$file" compose-inspection/sources/
+              done
+          find compose-inspection -type f -maxdepth 8 -print | sort
+          du -sh compose-inspection
+
+      - name: Upload Compose inspection report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: happ-plus-compose-inspection
+          path: compose-inspection/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Patch Happ+ features
         run: |
           python3 tools/patch_happ_plus.py decoded
