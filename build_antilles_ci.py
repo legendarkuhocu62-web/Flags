@@ -25,6 +25,22 @@ for lookup in font["GSUB"].table.LookupList.Lookup:
 assert len(ru) == 1, f"RU ligature ambiguity: {ru}"
 base = ru[0]
 
+# Snapshot the Faroe Islands glyph and existing palette before editing RU.
+fo_original = []
+for lookup in font["GSUB"].table.LookupList.Lookup:
+    if lookup.LookupType != 4:
+        continue
+    for subtable in lookup.SubTable:
+        for first, ligatures in subtable.ligatures.items():
+            if first.lower() == "u1f1eb":
+                for lig in ligatures:
+                    if lig.Component == ["u1f1f4"]:
+                        fo_original.append(lig.LigGlyph)
+assert len(fo_original) == 1, f"FO ligature ambiguity: {fo_original}"
+fo_base = fo_original[0]
+fo_layers_original = [(x.name, x.colorID) for x in font["COLR"].ColorLayers[fo_base]]
+palette_original = [tuple(c) for c in font["CPAL"].palettes[0]]
+
 # Keep the original Twemoji flag cell bounds and advance.
 original_layers = font["COLR"].ColorLayers[base]
 xs, ys, xe, ye = 0, 0, 512, 384
@@ -141,5 +157,7 @@ for lookup in check["GSUB"].table.LookupList.Lookup:
                     for lig in ligatures:
                         if lig.Component == ["u1f1f4"]:
                             fo.append(lig.LigGlyph)
-assert fo, "Faroe Islands ligature missing"
-print("SUCCESS", OUTPUT, PREVIEW, "RU layers replaced; FO GSUB preserved:", fo)
+assert fo == [fo_base], f"Faroe Islands GSUB changed: {fo}"
+assert [(x.name, x.colorID) for x in check["COLR"].ColorLayers[fo_base]] == fo_layers_original, "Faroe Islands COLR layers changed"
+assert [tuple(c) for c in check["CPAL"].palettes[0][:len(palette_original)]] == palette_original, "Existing emoji palette colors changed"
+print("SUCCESS", OUTPUT, PREVIEW, "RU layers replaced; FO GSUB/COLR and existing palette preserved:", fo)
