@@ -86,15 +86,7 @@ for offset, (name, polygons, bgra) in enumerate(specs):
 font.setGlyphOrder(order)
 font["COLR"].ColorLayers[base] = new_layers
 
-# Update global font bounds after adding the new outlines.
-all_glyphs = font["glyf"].glyphs.values()
-for g in all_glyphs:
-    if g.numberOfContours >= 0:
-        g.recalcBounds(font["glyf"])
-font["head"].xMin = min(getattr(g,"xMin",0) for g in all_glyphs)
-font["head"].yMin = min(getattr(g,"yMin",0) for g in all_glyphs)
-font["head"].xMax = max(getattr(g,"xMax",0) for g in all_glyphs)
-font["head"].yMax = max(getattr(g,"yMax",0) for g in all_glyphs)
+# FontTools recalculates maxp/head bounds when compiling the updated glyf table.
 font.save(OUTPUT)
 
 # Render the real modified TTF, not a separately drawn mockup.
