@@ -52,12 +52,11 @@ jobs:
           grep -RIlE --include='*.java' 'androidx\.compose\.runtime|@Composable' jadx-out/sources > compose-inspection/compose-files.txt || true
           grep -RIlE --include='*.java' 'Json|JSON|profile|Profile' jadx-out/sources > compose-inspection/profile-json-files.txt || true
           # Preserve likely screen implementations and their nearby helper classes.
-          cat compose-inspection/compose-files.txt compose-inspection/profile-json-files.txt 2>/dev/null \\
-            | sort -u | while IFS= read -r file; do
+          cat compose-inspection/compose-files.txt compose-inspection/profile-json-files.txt 2>/dev/null | sort -u | while IFS= read -r file; do
                 [ -f "$file" ] || continue
                 cp --parents "$file" compose-inspection/sources/
               done
-          find compose-inspection -type f -maxdepth 8 -print | sort
+          find compose-inspection -maxdepth 8 -type f -print | sort
           du -sh compose-inspection
 
       - name: Upload Compose inspection report
