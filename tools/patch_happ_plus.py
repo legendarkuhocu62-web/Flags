@@ -57,6 +57,11 @@ s = s.replace(action_view_call,
     f"    const v2, {layout_id}\n"
     "    invoke-interface {v0, v2}, Landroid/view/MenuItem;->setActionView(I)Landroid/view/MenuItem;\n"
     "    invoke-interface {v0}, Landroid/view/MenuItem;->getActionView()Landroid/view/View;\n", 1)
+# Add a dedicated always-visible toolbar action, independent of the save action view.
+menu_anchor = "    invoke-virtual {v0, v1, p1}, Landroid/view/MenuInflater;->inflate(ILandroid/view/Menu;)V\n"
+menu_insert = menu_anchor + "    const/4 v2, 0x0\n    const v3, 0x7f0b7ffe\n    const-string v4, \"\"\n    invoke-interface {p1, v2, v3, v2, v4}, Landroid/view/Menu;->add(IIILjava/lang/CharSequence;)Landroid/view/MenuItem;\n    move-result-object v2\n    const v3, 0x7f080831\n    invoke-interface {v2, v3}, Landroid/view/MenuItem;->setIcon(I)Landroid/view/MenuItem;\n    const/4 v3, 0x2\n    invoke-interface {v2, v3}, Landroid/view/MenuItem;->setShowAsAction(I)V\n"
+assert menu_anchor in s
+s = s.replace(menu_anchor, menu_insert, 1)
 old = ".method public final onCreateOptionsMenu(Landroid/view/Menu;)Z\n    .locals 4\n"
 assert old in s
 s = s.replace(old, ".method public final onCreateOptionsMenu(Landroid/view/Menu;)Z\n    .locals 5\n", 1)
@@ -103,6 +108,12 @@ new = """    const/4 v2, 0x0
 """
 assert old in s
 s = s.replace(old, new, 1)
+
+# Route the new toolbar item to the image picker.
+select_anchor = "    move-result v0\n\n    .line 8\n    sget v1, Lwd6;->save_config:I\n"
+select_insert = "    move-result v0\n    const v1, 0x7f0b7ffe\n    if-ne v0, v1, :check_save_item\n    invoke-virtual {p0}, Lsu/happ/proxyutility/ui/ServerActivity;->openFlagPicker()V\n    const/4 p0, 0x1\n    return p0\n    :check_save_item\n\n    .line 8\n    sget v1, Lwd6;->save_config:I\n"
+assert select_anchor in s
+s = s.replace(select_anchor, select_insert, 1)
 
 methods = """
 
