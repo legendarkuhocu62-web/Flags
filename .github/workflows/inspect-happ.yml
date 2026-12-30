@@ -352,6 +352,12 @@ jobs:
             [ -f "$f" ] || continue
             cp --parents "$f" theme-runtime/
           done
+          # Preserve actual main-screen XML and card/power drawables for theme debugging.
+          mkdir -p theme-runtime/resources
+          find decoded/res -type f \( -name 'activity_main.xml' -o -name '*config*xml' -o -name '*power*xml' -o -name '*server*xml' \) -print -exec cp --parents {} theme-runtime/resources/ \;
+          grep -RIl --include='*.xml' 'config_card\|btn_power\|config_activated' decoded/res/layout decoded/res/drawable* 2>/dev/null | while read f; do cp --parents "$f" theme-runtime/resources/; done
+          echo "=== Main screen IDs and backgrounds ==="
+          grep -RIn --include='*.xml' 'config_card\|btn_power\|config_activated\|config_name\|config_description' decoded/res/layout decoded/res/drawable* 2>/dev/null | head -n 1200 || true
           echo "=== Theme hook method and AppColors model ==="
           grep -n -B 8 -A 100 -E '^\.method .* k\(Z\)Lcp;|^\.field .* (a|b|c):' decoded/smali*/bc.smali decoded/smali*/cp.smali decoded/smali*/po.smali decoded/smali*/bs.smali || true
           echo "=== Theme hook call and diagnostics inventory ==="
