@@ -81,6 +81,18 @@ jobs:
           echo "=== x89 clipboard utility ==="
           sed -n '1,260p' decoded/smali/x89.smali || true
 
+      - name: Print exact clipboard import handler
+        if: always()
+        run: |
+          echo "=== MainActivity source around empty clipboard and parser dispatch ==="
+          sed -n '1910,2005p' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java || true
+          echo "=== MainActivity source around clipboard button setup ==="
+          sed -n '2870,2945p' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java || true
+          echo "=== MainActivity Smali around empty clipboard parser dispatch ==="
+          grep -n -B 35 -A 100 'dialog_subscription_update_msg_parsing_error_empty_clipboard' decoded/smali_classes2/su/happ/proxyutility/feature/main/MainActivity.smali || true
+          echo "=== Parser class candidates ==="
+          grep -RIlE --include='*.smali' 'dialog_subscription_update_msg_parsing_error_empty_clipboard|dialog_subscription_update_msg_parsing_error|btn_clipboard' decoded/smali* | head -n 100 || true
+
       - name: Pack all smali
         run: |
           cd decoded
