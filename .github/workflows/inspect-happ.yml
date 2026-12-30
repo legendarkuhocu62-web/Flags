@@ -58,6 +58,20 @@ jobs:
           echo "=== source helper references ==="
           grep -RIn --include='*.java' -E 'getPrimaryClip|getText\(|as4\(' jadx-out/sources/su/happ/proxyutility | head -n 500 || true
 
+      - name: Inspect paste fragment vx0 and parser dependencies
+        if: always()
+        run: |
+          echo "=== vx0 Java source ==="
+          find jadx-out/sources -type f -name 'vx0.java' -print -exec sed -n '1,520p' {} \;
+          echo "=== vx0 Smali ==="
+          find decoded/smali* -type f -name 'vx0.smali' -print -exec sed -n '1,650p' {} \;
+          echo "=== Classes constructing or invoking vx0 ==="
+          grep -RInE --include='*.java' 'new vx0|vx0\(' jadx-out/sources | head -n 250 || true
+          echo "=== Clipboard API and import parsing across all decompiled sources ==="
+          grep -RInE --include='*.java' 'ClipboardManager|getPrimaryClip|getItemAt\(|getText\(\)|getPrimaryClipDescription|ClipData|JSONObject|JsonParser|fromJson|parse.*[Jj]son' jadx-out/sources | head -n 1200 || true
+          echo "=== Paste-related resource references ==="
+          grep -RInE --include='*.java' 'clipboard|paste|import' jadx-out/sources/su/happ/proxyutility/feature/main jadx-out/sources/defpackage | head -n 900 || true
+
       - name: Inspect theme and clipboard implementation
         if: always()
         run: |
