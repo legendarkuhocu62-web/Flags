@@ -43,6 +43,29 @@ jobs:
           mkdir -p jadx-out
           ./jadx/bin/jadx -d jadx-out Happ.apk || echo "JADX reported decompilation errors; keeping partial output."
 
+      - name: Pack all smali
+        run: |
+          cd decoded
+          zip -qr ../smali-all.zip smali* apktool.yml
+          cd ..
+          ls -lh smali-all.zip apktool.jar
+
+      - name: Upload all smali
+        uses: actions/upload-artifact@v4
+        with:
+          name: smali-all
+          path: smali-all.zip
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload apktool
+        uses: actions/upload-artifact@v4
+        with:
+          name: apktool-jar
+          path: apktool.jar
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Index Compose and JSON profile screens
         if: always()
         run: |
