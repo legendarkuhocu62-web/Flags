@@ -358,6 +358,16 @@ jobs:
           grep -RIl --include='*.xml' 'config_card\|btn_power\|config_activated' decoded/res/layout decoded/res/drawable* 2>/dev/null | while read f; do cp --parents "$f" theme-runtime/resources/; done
           echo "=== Main screen IDs and backgrounds ==="
           grep -RIn --include='*.xml' 'config_card\|btn_power\|config_activated\|config_name\|config_description' decoded/res/layout decoded/res/drawable* 2>/dev/null | head -n 1200 || true
+          echo "=== Server-row selection binding references ==="
+          grep -RIn -B 14 -A 24 --include='*.smali' 'config_activated' decoded/smali* | head -n 1200 || true
+          echo "=== Server row drawable definitions ==="
+          for f in decoded/res/drawable/bg_server_config.xml decoded/res/drawable/bg_server_config_selected.xml decoded/res/drawable/bg_selected_server.xml; do
+            [ -f "$f" ] || continue
+            echo "=== $f ==="
+            cat "$f"
+          done
+          echo "=== RoundableLayout API and color methods ==="
+          grep -RIn -B 8 -A 18 --include='*.smali' 'RoundableLayout;->\|Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;' decoded/smali* | head -n 1000 || true
           echo "=== Theme hook method and AppColors model ==="
           grep -n -B 8 -A 100 -E '^\.method .* k\(Z\)Lcp;|^\.field .* (a|b|c):' decoded/smali*/bc.smali decoded/smali*/cp.smali decoded/smali*/po.smali decoded/smali*/bs.smali || true
           echo "=== Theme hook call and diagnostics inventory ==="
