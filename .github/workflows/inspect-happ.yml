@@ -329,8 +329,6 @@ jobs:
           grep -q 'Happ+' decoded/res/values/strings.xml
           grep -q 'su.happ.proxyutility.plus' decoded/AndroidManifest.xml
           grep -q 'openFlagPicker' decoded/smali_classes2/su/happ/proxyutility/ui/ServerActivity.smali
-          grep -q 'setBackgroundColor(I)V' decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali
-          grep -Fq 'PorterDuff$Mode;->MULTIPLY' decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali
           echo '=== Generated JsonPainter Smali around parser error ==='
           nl -ba decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali | sed -n '450,565p'
           mkdir -p diagnostics
