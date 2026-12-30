@@ -1042,65 +1042,65 @@ W = "Lsu/happ/proxyutility/plus/JsonPower;"
 .end method
 """)
 
-    # Server adapter supplies the exact selected/unselected drawable resource.
-    wg = one("wg7")
-    ws = wg.read_text()
-    ws, wn = re.subn(r"invoke-virtual \\{([vp]\\d+), ([vp]\\d+)\\}, Landroid/view/View;->setBackgroundResource\\(I\\)V",
-                    lambda m: f"invoke-static {{{m[1]}, {m[2]}}}, {T}->rowBackground(Landroid/view/View;I)V", ws)
-    assert wn >= 1, wn
-    wg.write_text(ws)
-    move_to_classes3(wg)
+# Server adapter supplies the exact selected/unselected drawable resource.
+wg = one("wg7")
+ws = wg.read_text()
+ws, wn = re.subn(r"invoke-virtual \\{([vp]\\d+), ([vp]\\d+)\\}, Landroid/view/View;->setBackgroundResource\\(I\\)V",
+                lambda m: f"invoke-static {{{m[1]}, {m[2]}}}, {T}->rowBackground(Landroid/view/View;I)V", ws)
+assert wn >= 1, wn
+wg.write_text(ws)
+move_to_classes3(wg)
 
-    f = plus / "JsonTheme.smali"
-    f.write_text(f.read_text() + f"""
+f = plus / "JsonTheme.smali"
+f.write_text(f.read_text() + f"""
 .method public static rowBackground(Landroid/view/View;I)V
-    .locals 5
-    :try_start
-    invoke-virtual {{p0}}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
-    move-result-object v0
-    invoke-virtual {{v0, p1}}, Landroid/content/res/Resources;->getResourceEntryName(I)Ljava/lang/String;
-    move-result-object v0
-    const-string v1, "bg_server_config"
-    invoke-virtual {{v0, v1}}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
-    move-result v1
-    if-eqz v1, :original
-    const-string v1, "selected"
-    invoke-virtual {{v0, v1}}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
-    move-result v1
-    const-string v0, "serverRowBackgroundColor"
-    if-eqz v1, :key
-    const-string v0, "selectedServerRowColor"
-    :key
-    invoke-virtual {{p0}}, Landroid/view/View;->getContext()Landroid/content/Context;
-    move-result-object v1
-    invoke-static {{v1}}, {T}->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
-    move-result-object v1
-    const-string v2, "json"
-    const-string v3, ""
-    invoke-interface {{v1, v2, v3}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v1
-    new-instance v2, Lorg/json/JSONObject;
-    invoke-direct {{v2, v1}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
-    invoke-static {{v2, v0}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
-    move-result-object v0
-    if-eqz v0, :original
-    invoke-virtual {{v0}}, Ljava/lang/Long;->longValue()J
-    move-result-wide v0
-    const/16 v2, 0x20
-    ushr-long/2addr v0, v2
-    long-to-int v0, v0
-    invoke-static {{v0}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
-    move-result-object v0
-    invoke-virtual {{p0, v0}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
-    :try_end
-    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :original
-    return-void
-    :original
-    invoke-virtual {{p0, p1}}, Landroid/view/View;->setBackgroundResource(I)V
-    return-void
+.locals 5
+:try_start
+invoke-virtual {{p0}}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+move-result-object v0
+invoke-virtual {{v0, p1}}, Landroid/content/res/Resources;->getResourceEntryName(I)Ljava/lang/String;
+move-result-object v0
+const-string v1, "bg_server_config"
+invoke-virtual {{v0, v1}}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+move-result v1
+if-eqz v1, :original
+const-string v1, "selected"
+invoke-virtual {{v0, v1}}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+move-result v1
+const-string v0, "serverRowBackgroundColor"
+if-eqz v1, :key
+const-string v0, "selectedServerRowColor"
+:key
+invoke-virtual {{p0}}, Landroid/view/View;->getContext()Landroid/content/Context;
+move-result-object v1
+invoke-static {{v1}}, {T}->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+move-result-object v1
+const-string v2, "json"
+const-string v3, ""
+invoke-interface {{v1, v2, v3}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+move-result-object v1
+new-instance v2, Lorg/json/JSONObject;
+invoke-direct {{v2, v1}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
+invoke-static {{v2, v0}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+move-result-object v0
+if-eqz v0, :original
+invoke-virtual {{v0}}, Ljava/lang/Long;->longValue()J
+move-result-wide v0
+const/16 v2, 0x20
+ushr-long/2addr v0, v2
+long-to-int v0, v0
+invoke-static {{v0}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+move-result-object v0
+invoke-virtual {{p0, v0}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
+:try_end
+.catch Ljava/lang/Exception; {{:try_start .. :try_end}} :original
+return-void
+:original
+invoke-virtual {{p0, p1}}, Landroid/view/View;->setBackgroundResource(I)V
+return-void
 .end method
 """)
 
-    move_to_classes3(main)
-    move_to_classes3(bc)
-    print("Theme patch applied")
+move_to_classes3(main)
+move_to_classes3(bc)
+print("Theme patch applied")
