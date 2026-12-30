@@ -374,7 +374,7 @@ a = s.index(".method public final d0(Z)V")
 b = s.index(".end method", a)
 power_method = s[a:b]
 power_method, n = re.subn(
-    r"(?m)(^:goto_1\n(?:\s*\.line \d+\n)*)\s*iget p1, v2, Landroid/util/TypedValue;->resourceId:I",
+    r"(?m)(^[ \t]*:goto_1\n(?:[ \t]*\.line \d+\n)*)[ \t]*iget p1, v2, Landroid/util/TypedValue;->resourceId:I",
     lambda m: m[1] + f"""    invoke-static {{p0, p1}}, {T}->powerDrawable(Landroid/app/Activity;Z)I
     move-result v6
     if-eqz v6, :keep_theme_power
