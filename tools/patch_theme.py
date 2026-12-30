@@ -490,9 +490,61 @@ s += f"""
     return-void
 .end method
 
+# Apply JSON colors to concrete XML ids used by activity_main, item_server and item_subscription.
+.method private static styleId(Landroid/view/View;Lorg/json/JSONObject;)V
+    .locals 4
+    invoke-virtual {p0}, Landroid/view/View;->getId()I
+    move-result v0
+    const v1, 0x7f0b012b
+    if-eq v0, v1, :server_bg
+    const v1, 0x7f0b012a
+    if-eq v0, v1, :selected_bg
+    const v1, 0x7f0b0130
+    if-eq v0, v1, :subs_bg
+    const v1, 0x7f0b0134
+    if-eq v0, v1, :subs_bg
+    const v1, 0x7f0b0139
+    if-eq v0, v1, :subs_bg
+    const v1, 0x7f0b0145
+    if-eq v0, v1, :title_text
+    const v1, 0x7f0b012d
+    if-eq v0, v1, :subtitle_text
+    return-void
+    :server_bg
+    const-string v1, "serverRowBackgroundColor"
+    goto :apply_bg
+    :selected_bg
+    const-string v1, "selectedServerRowColor"
+    goto :apply_bg
+    :subs_bg
+    const-string v1, "subsHeaderColor"
+    :apply_bg
+    invoke-static {p1, v1}, Lsu/happ/proxyutility/plus/JsonTheme;->argb(Lorg/json/JSONObject;Ljava/lang/String;)I
+    move-result v2
+    if-eqz v2, :done
+    invoke-virtual {p0, v2}, Landroid/view/View;->setBackgroundColor(I)V
+    goto :done
+    :title_text
+    const-string v1, "serverRowTitleTextColor"
+    goto :apply_text
+    :subtitle_text
+    const-string v1, "serverRowSubTitleTextColor"
+    :apply_text
+    invoke-static {p1, v1}, Lsu/happ/proxyutility/plus/JsonTheme;->argb(Lorg/json/JSONObject;Ljava/lang/String;)I
+    move-result v2
+    if-eqz v2, :done
+    instance-of v3, p0, Landroid/widget/TextView;
+    if-eqz v3, :done
+    check-cast p0, Landroid/widget/TextView;
+    invoke-virtual {p0, v2}, Landroid/widget/TextView;->setTextColor(I)V
+    :done
+    return-void
+.end method
+
 # walk the tree: drop opaque layers, recolor text and icons
 .method private static paint(Landroid/view/View;Lorg/json/JSONObject;)V
     .locals 6
+    invoke-static {p0, p1}, Lsu/happ/proxyutility/plus/JsonTheme;->styleId(Landroid/view/View;Lorg/json/JSONObject;)V
     invoke-virtual {{p0}}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
     move-result-object v0
     invoke-virtual {{v0}}, Ljava/lang/Class;->getName()Ljava/lang/String;
