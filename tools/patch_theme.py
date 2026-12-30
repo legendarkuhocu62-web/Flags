@@ -48,13 +48,13 @@ s = bc.read_text()
 d_start = s.index(".method public static final d(Lsu/happ/proxyutility/feature/main/MainViewModel;")
 d_end = s.index(".end method", d_start) + len(".end method")
 d_body = s[d_start:d_end]
-calls = list(re.finditer(r"invoke-static/range \\{v0 \.\. v7\\}, Lev4;->c\\(Lns2;La65;Lgi4;", d_body))
+calls = list(re.finditer(r"invoke-static/range .*Lev4;->c\\(Lns2;La65;Lgi4;", d_body))
 assert len(calls) == 2, f"Expected 2 main background calls, got {len(calls)}"
 for match in reversed(calls):
     pos = d_body.rfind("const/4 v2, 0x0", 0, match.start())
     assert pos >= 0, "Could not locate null gradient argument"
     end = pos + len("const/4 v2, 0x0")
-    d_body = d_body[:end] + f"\\n    invoke-static {{}}, {T}->backgroundGradient()Lgi4;\\n    move-result-object v2" + d_body[end:]
+    d_body = d_body[:end] + f"\n    invoke-static {{}}, {T}->backgroundGradient()Lgi4;\n    move-result-object v2" + d_body[end:]
 bc.write_text(s[:d_start] + d_body + s[d_end:])
 
 def color(key, target, field):
