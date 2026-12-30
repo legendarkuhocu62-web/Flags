@@ -375,3 +375,21 @@ jobs:
             decoded/apktool.yml
             diagnostics/
           retention-days: 7
+
+      - name: Trace ImportResult and JSON decoder call graph
+        if: always()
+        run: |
+          echo "=== ImportResult source and Smali ==="
+          find jadx-out/sources decoded/smali* -type f \( -name 'ImportResult.java' -o -name 'ImportResult.smali' \) -print -exec sed -n '1,420p' {} \;
+          echo "=== Every Java reference to ImportResult ==="
+          grep -RIn --include='*.java' 'ImportResult' jadx-out/sources | head -n 1200 || true
+          echo "=== Every Smali reference to ImportResult ==="
+          grep -RIn --include='*.smali' 'Lsu/happ/proxyutility/dto/ImportResult;\|LImportResult;' decoded/smali* | head -n 1200 || true
+          echo "=== parser result interface implementation classes ==="
+          grep -RInE --include='*.java' 'implements xf3|extends .*xf3|new [A-Za-z0-9_$]+\(' jadx-out/sources/defpackage | grep -E 'xf3|ImportResult' | head -n 700 || true
+          echo "=== Parser constructors and return types across app ==="
+          grep -RInE --include='*.java' 'ImportResult|xf3|parse.*\(|\.parse\(' jadx-out/sources/su/happ/proxyutility | head -n 1600 || true
+          echo "=== clipboard action callback class as4 complete ==="
+          sed -n '1,520p' jadx-out/sources/defpackage/as4.java || true
+          echo "=== all references to as4 and import methods ==="
+          grep -RInE --include='*.java' 'new as4|as4\(|getLastParseError|ImportResult' jadx-out/sources | head -n 1400 || true
