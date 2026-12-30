@@ -72,7 +72,7 @@ smali = """.class public final Lsu/happ/proxyutility/plus/JsonThemeImport;
 """ + checks_text + """
     goto :done
     :valid
-    invoke-virtual {p0, "happ_plus_theme", 0}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    const-string v2, "happ_plus_theme"\n    const/4 v3, 0x0\n    invoke-virtual {p0, v2, v3}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
     move-result-object v1
     invoke-interface {v1}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
     move-result-object v1
