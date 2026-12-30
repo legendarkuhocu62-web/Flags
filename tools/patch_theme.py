@@ -408,8 +408,6 @@ if not IMPORT_ONLY:
         RULES.extend((n, kind, key) for n in names.split())
     rule("toolbar_main_settings toolbar_main_add btn_stories btn_invalid_time btn_notification_disabled btn_jobs", 2, "topBarButtonsColor")
     rule("toolbar_main_dev_mode", 1, "topBarButtonsColor")
-    rule("json_power_symbol", 2, "powerIconColor")
-    rule("btn_power", 3, "buttonColor")
     rule("btn_power_disconnect", 1, "buttonTextColor")
     rule("btn_power_connected_time", 1, "buttonTimerColor")
     rule("btn_ai_helper btn_clipboard btn_qr_code", 0, "buttonColor")
@@ -888,18 +886,6 @@ if not IMPORT_ONLY:
         return-object v0
     .end method
     """)
-    
-    # Add a dedicated foreground glyph: btn_power's native PNG contains the entire button,
-    # not a standalone symbol. Tinting that PNG as an icon hides the glyph.
-    layout = root / "res/layout/activity_main.xml"
-    xml = layout.read_text()
-    circle = re.compile(r'(<androidx\.appcompat\.widget\.AppCompatImageView android:id="@id/btn_power_circle".*? />)', re.S)
-    overlay = """\n                <androidx.appcompat.widget.AppCompatImageView android:id="@+id/json_power_symbol" android:layout_width="52.0dip" android:layout_height="52.0dip" android:importantForAccessibility="no" app:srcCompat="@drawable/json_power_symbol" app:layout_constraintBottom_toBottomOf="@id/btn_power" app:layout_constraintEnd_toEndOf="@id/btn_power" app:layout_constraintStart_toStartOf="@id/btn_power" app:layout_constraintTop_toTopOf="@id/btn_power" />"""
-    xml, n = circle.subn(lambda m: m.group(1) + overlay, xml)
-    assert n == 1, f"btn_power_circle layout match count: {n}"
-    layout.write_text(xml)
-    drawable = root / "res/drawable/json_power_symbol.xml"
-    drawable.write_text("""<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="52.0dip" android:height="52.0dip" android:viewportWidth="24.0" android:viewportHeight="24.0">\n    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,3.0 L12,11.0 M6.35,6.35 A8.0,8.0 0,1 0,17.65 6.35" />\n</vector>\n""")
     
     move_to_classes3(main)
     move_to_classes3(bc)
