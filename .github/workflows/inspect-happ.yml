@@ -69,6 +69,18 @@ jobs:
           echo "=== JSON parser / config detection candidates ==="
           grep -RInE --include='*.java' 'JsonParser|JSONObject|JsonObject|fromJson|parse.*json|JSON.*parse|ClipboardManager|ClipData' jadx-out/sources/su/happ/proxyutility | head -n 500 || true
 
+      - name: Inspect clipboard parser Smali
+        if: always()
+        run: |
+          echo "=== gl8 clipboard parser ==="
+          sed -n '1,330p' decoded/smali/gl8.smali || true
+          echo "=== ali clipboard-related class ==="
+          sed -n '1,300p' decoded/smali/ali.smali || true
+          echo "=== MainActivity references to clipboard parser ==="
+          grep -RInE --include='*.smali' 'Lgl8;|Lali;|getPrimaryClip|getItemAt\(I\)Landroid/content/ClipData\$Item;|getText\(\)Ljava/lang/CharSequence;' decoded/smali* | head -n 250 || true
+          echo "=== x89 clipboard utility ==="
+          sed -n '1,260p' decoded/smali/x89.smali || true
+
       - name: Pack all smali
         run: |
           cd decoded
