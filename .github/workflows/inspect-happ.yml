@@ -381,6 +381,14 @@ jobs:
           done
           echo "=== RoundableLayout API and color methods ==="
           grep -RIn -B 8 -A 18 --include='*.smali' 'RoundableLayout;->\|Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;' decoded/smali* | head -n 1000 || true
+          echo "=== Clipboard base fragment x20 source and Smali ==="
+          find jadx-out/sources decoded/smali* -type f \\( -name 'x20.java' -o -name 'x20.smali' \\) -print -exec sed -n '1,520p' {} \\; || true
+          find decoded/smali* -type f -name 'x20.smali' -print -exec cp --parents {} theme-runtime/ \\;
+          echo "=== Clipboard fragment callback N declarations and callers ==="
+          grep -RIn -B 14 -A 90 --include='*.smali' '->N(ZZ)V' decoded/smali* | head -n 2600 || true
+          grep -RIn -B 14 -A 90 --include='*.java' -E '\\.N\\([^;]*false|\.N\\([^;]*true' jadx-out/sources | head -n 2200 || true
+          echo "=== x20 inherited methods and clipboard-related callsites ==="
+          grep -RIn -B 12 -A 36 --include='*.smali' 'Lx20;->' decoded/smali* | head -n 2600 || true
           echo "=== Theme hook method and AppColors model ==="
           grep -n -B 8 -A 100 -E '^\.method .* k\(Z\)Lcp;|^\.field .* (a|b|c):' decoded/smali*/bc.smali decoded/smali*/cp.smali decoded/smali*/po.smali decoded/smali*/bs.smali || true
           echo "=== Theme hook call and diagnostics inventory ==="
