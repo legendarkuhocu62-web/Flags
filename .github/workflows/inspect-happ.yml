@@ -175,6 +175,191 @@ jobs:
             grep -RInE --include='*.java' "(class|interface) ${c}\\b|new ${c}\\b|instanceof ${c}\\b" jadx-out/sources | head -n 80 || true
           done
 
+      - name: Trace parser error and theme rendering entrypoints
+        if: always()
+        run: |
+          echo "=== Unsupported file type / parsing error exact strings ==="
+          grep -RInE --include='*.java' --include='*.smali' --include='*.xml' 'Unsupported file type|unsupported file|file type|parsing_error|parse.*error|error.*parse' jadx-out/sources decoded/smali* decoded/res/values* | head -n 900 || true
+          echo "=== MainViewModel methods around import candidate K / L ==="
+          sed -n '900,1085p' jadx-out/sources/su/happ/proxyutility/feature/main/MainViewModel.java || true
+          echo "=== MainViewModel methods around import candidate O / U ==="
+          sed -n '1440,1615p' jadx-out/sources/su/happ/proxyutility/feature/main/MainViewModel.java || true
+          echo "=== MainViewModel methods around parser-related tail ==="
+          sed -n '1720,1900p' jadx-out/sources/su/happ/proxyutility/feature/main/MainViewModel.java || true
+          echo "=== MainActivity source size and methods ==="
+          wc -l jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java || true
+          grep -nE '^    (public|private|protected).*(\(|\{)' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java | tail -n 180 || true
+          echo "=== Config parser / JSON models with deserialization annotations ==="
+          grep -RInE --include='*.java' 'ServerConfig|Subscription|JsonAdapter|SerializedName|@.*Json|Gson|Moshi|kotlinx.serialization|JsonReader|JSONObject' jadx-out/sources/su/happ/proxyutility/dto jadx-out/sources/su/happ/proxyutility | head -n 1200 || true
+          echo "=== Android theme resource files ==="
+          find decoded/res -maxdepth 3 -type f | grep -E '/(values[^/]*/(colors|themes|styles).*\.xml|drawable[^/]*/.*background.*\.xml)        run: |
+          cd decoded
+          zip -qr ../smali-all.zip smali* apktool.yml
+          cd ..
+          ls -lh smali-all.zip apktool.jar
+
+      - name: Upload all smali
+        uses: actions/upload-artifact@v4
+        with:
+          name: smali-all
+          path: smali-all.zip
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload apktool
+        uses: actions/upload-artifact@v4
+        with:
+          name: apktool-jar
+          path: apktool.jar
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Index Compose and JSON profile screens
+        if: always()
+        run: |
+          mkdir -p compose-inspection/sources
+          # Build a compact index of Compose declarations and profile/JSON-related code.
+          grep -RInE --include='*.java' 'androidx\.compose|@Composable|Json|JSON|profile|Profile' jadx-out/sources > compose-inspection/compose-profile-index.txt || true
+          grep -RIlE --include='*.java' 'androidx\.compose\.runtime|@Composable' jadx-out/sources > compose-inspection/compose-files.txt || true
+          grep -RIlE --include='*.java' 'Json|JSON|profile|Profile' jadx-out/sources > compose-inspection/profile-json-files.txt || true
+          # Preserve likely screen implementations and their nearby helper classes.
+          cat compose-inspection/compose-files.txt compose-inspection/profile-json-files.txt 2>/dev/null | sort -u | while IFS= read -r file; do
+                [ -f "$file" ] || continue
+                cp --parents "$file" compose-inspection/sources/
+              done
+          find compose-inspection -maxdepth 8 -type f -print | sort
+          du -sh compose-inspection
+
+      - name: Extract focused Compose profile editor candidates
+        if: always()
+        run: |
+          {
+            echo "=== Candidate source files ==="
+            grep -RIlE --include='*.java' 'JsonObject|JsonElement|JsonParser|JSONObject|kotlinx\.serialization|Json\.decode|ProfileEditor|EditProfile|profile.*json|json.*profile' jadx-out/sources | head -n 120 || true
+            echo
+            echo "=== Relevant declarations and UI callbacks ==="
+            grep -RInE --include='*.java' '(@Composable|fun .*Profile|Profile.*Screen|JsonObject|JSONObject|Json\.decode|rememberLauncherForActivityResult|ActivityResultContracts|combinedClickable|detectTapGestures|IconButton)' jadx-out/sources | head -n 500 || true
+          } > compose-inspection/focused-profile-candidates.txt
+          sed -n '1,500p' compose-inspection/focused-profile-candidates.txt
+
+      - name: Extract actual Smali for JSON profile editor
+        if: always()
+        run: |
+          mkdir -p compose-inspection/smali-candidates
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, shutil
+          roots = [p for p in Path("decoded").glob("smali*") if p.is_dir()]
+          targets = ("ServerCustomConfigActivity", "oh7", "kh7", "gm1", "u38", "n33", "g98", "en8")
+          # Copy target classes and all synthetic/inner classes whose descriptors
+          # share the same owner prefix (for example Lgm1$1;).
+          found = set()
+          for root in roots:
+              for path in root.rglob("*.smali"):
+                  try:
+                      data = path.read_text(errors="ignore")
+                  except Exception:
+                      continue
+                  declaration = re.search(r"^\.class .*?L([^;]+);", data, re.M)
+                  if not declaration:
+                      continue
+                  desc = declaration.group(1)
+                  base = desc.split("$", 1)[0].rsplit("/", 1)[-1]
+                  if base in targets or "ServerCustomConfigActivity" in desc:
+                      found.add(path)
+          out = Path("compose-inspection/smali-candidates")
+          index = []
+          for path in sorted(found):
+              rel = path.relative_to("decoded")
+              dest = out / rel
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(path, dest)
+              index.append(f"{path}\t{len(path.read_text(errors='ignore').splitlines())} lines")
+          (out / "INDEX.txt").write_text("\n".join(index) + "\n")
+          print("=== Requested classes and inner classes ===")
+          print("\n".join(index) if index else "No requested class declarations found.")
+          # Include the workflow and current patcher beside the Smali bundle.
+          shutil.copy2(".github/workflows/inspect-happ.yml", out / "inspect-happ.yml")
+          shutil.copy2("tools/patch_happ_plus.py", out / "patch_happ_plus.py")
+          if not any("ServerCustomConfigActivity" in str(p) for p in found):
+              raise SystemExit("ServerCustomConfigActivity was not extracted")
+          missing = [name for name in ("oh7", "kh7", "gm1", "u38") if not any(
+              re.search(r"^\.class .*?L(?:[^;]*/)?"+re.escape(name)+r"(?:\$[^;]+)?;", p.read_text(errors="ignore"), re.M)
+              for p in found)]
+          print("Missing target classes: " + (", ".join(missing) if missing else "none"))
+          PY
+          echo "=== Compose screen activity references ==="
+          grep -RInE 'ServerCustomConfigActivity|Loh7;|Lkh7;|guid' compose-inspection/smali-candidates | head -n 300 || true
+          echo "=== Candidate class inventory ==="
+          cat compose-inspection/smali-candidates/INDEX.txt
+
+      - name: Upload Compose inspection report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: happ-plus-compose-inspection
+          path: compose-inspection/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Patch Happ+ features
+        run: |
+          python3 tools/patch_happ_plus.py decoded
+          python3 tools/patch_json_pencil.py decoded
+          grep -q 'Happ+' decoded/res/values/strings.xml
+          grep -q 'su.happ.proxyutility.plus' decoded/AndroidManifest.xml
+          grep -q 'openFlagPicker' decoded/smali_classes2/su/happ/proxyutility/ui/ServerActivity.smali
+          mkdir -p diagnostics
+          cp decoded/res/menu/action_server.xml diagnostics/
+          cp decoded/res/layout/menu_item_save.xml diagnostics/
+          cp decoded/smali_classes2/su/happ/proxyutility/ui/ServerActivity.smali diagnostics/
+          cp decoded/res/values/public.xml diagnostics/
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      - name: Install Android build tools
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35"
+
+      - name: Build and sign separate Happ+ APK
+        run: |
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          test -x "$BUILD_TOOLS/aapt2"
+          java -jar apktool.jar b decoded -o HappPlus-unsigned.apk
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          "$BUILD_TOOLS/zipalign" -f -v 4 HappPlus-unsigned.apk HappPlus-aligned.apk
+          keytool -genkeypair -v -keystore happplus-release.jks -storepass happplus-temp-pass -keypass happplus-temp-pass -alias happplus -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Happ Plus"
+          "$BUILD_TOOLS/apksigner" sign --ks happplus-release.jks --ks-key-alias happplus --ks-pass pass:happplus-temp-pass --key-pass pass:happplus-temp-pass --out HappPlus.apk HappPlus-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs HappPlus.apk
+          sha256sum HappPlus.apk | tee HappPlus-sha256.txt
+
+      - name: Upload build APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: happ-plus-apk
+          path: HappPlus.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload inspection and Happ+ APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: happ-plus-build
+          path: |
+            HappPlus.apk
+            HappPlus-sha256.txt
+            Happ.apk
+            apk-sha256.txt
+            decoded/apktool.yml
+            diagnostics/
+          retention-days: 7
+ | head -n 300 || true
+          echo "=== Compose package inventory ==="
+          find jadx-out/sources -type f \( -name '*.java' -o -name '*.kt' \) | grep -E '/(theme|ui/theme)/|Theme' | head -n 300 || true
       - name: Pack all smali
         run: |
           cd decoded
