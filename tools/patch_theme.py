@@ -596,9 +596,9 @@ if not IMPORT_ONLY:
         and-int/2addr v0, v2
         const v2, 0x26000000
         or-int/2addr v0, v2
-        invoke-static {v0}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+        invoke-static {{v0}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
         move-result-object v1
-        invoke-virtual {p1, v1}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
+        invoke-virtual {{p1, v1}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
         return-void
         :not_alpha_bg
         const/4 v2, 0x1
@@ -1158,4 +1158,108 @@ return-void
 
 move_to_classes3(main)
 move_to_classes3(bc)
+
+# 4. Fast scrolling: RecyclerView adds rows without a global layout, so also paint before each frame.
+#    Every repeated write is skipped when nothing changed, otherwise pre-draw would redraw forever.
+jp = root / "smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali"
+if jp.exists():
+    J = "Lsu/happ/proxyutility/plus/JsonPainter;"
+    t = jp.read_text()
+    t, n = re.subn(r"(\.implements Landroid/view/ViewTreeObserver\$OnGlobalLayoutListener;\n)",
+                   lambda m: m[1] + ".implements Landroid/view/ViewTreeObserver$OnPreDrawListener;\n", t)
+    assert n == 1
+    t, n = re.subn(r"( *invoke-virtual \{v1, p0\}, Landroid/view/ViewTreeObserver;->addOnGlobalLayoutListener\([^\n]*\n)",
+                   lambda m: m[1] + "    invoke-virtual {v1, p0}, Landroid/view/ViewTreeObserver;->addOnPreDrawListener(Landroid/view/ViewTreeObserver$OnPreDrawListener;)V\n", t)
+    assert n == 1
+    for owner, name, sig, helper, hsig in (
+        ("android/view/View", "setBackgroundTintList", "Landroid/content/res/ColorStateList;", "bgTint", "Landroid/view/View;Landroid/content/res/ColorStateList;"),
+        ("android/widget/ImageView", "setImageTintList", "Landroid/content/res/ColorStateList;", "imageTint", "Landroid/widget/ImageView;Landroid/content/res/ColorStateList;"),
+        ("android/widget/ImageView", "setColorFilter", "ILandroid/graphics/PorterDuff$Mode;", "filter", "Landroid/widget/ImageView;ILandroid/graphics/PorterDuff$Mode;"),
+        ("com/tistory/zladnrms/roundablelayout/RoundableLayout", "setBackgroundColor", "I", "card", "Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;I"),
+    ):
+        t, n = re.subn(r"invoke-virtual (\{[^}]*\}), L" + re.escape(owner) + ";->" + name + r"\(" + re.escape(sig) + r"\)V",
+                       lambda m: f"invoke-static {m[1]}, {J}->{helper}({hsig})V", t)
+        assert n >= 1, name
+    t += f"""
+.method public onPreDraw()Z
+    .locals 1
+    invoke-virtual {{p0}}, {J}->onGlobalLayout()V
+    const/4 v0, 0x1
+    return v0
+.end method
+
+.method private static bgTint(Landroid/view/View;Landroid/content/res/ColorStateList;)V
+    .locals 2
+    invoke-virtual {{p0}}, Landroid/view/View;->getBackgroundTintList()Landroid/content/res/ColorStateList;
+    move-result-object v0
+    if-eqz v0, :set
+    invoke-virtual {{v0}}, Landroid/content/res/ColorStateList;->getDefaultColor()I
+    move-result v0
+    invoke-virtual {{p1}}, Landroid/content/res/ColorStateList;->getDefaultColor()I
+    move-result v1
+    if-eq v0, v1, :done
+    :set
+    invoke-virtual {{p0, p1}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
+    :done
+    return-void
+.end method
+
+.method private static imageTint(Landroid/widget/ImageView;Landroid/content/res/ColorStateList;)V
+    .locals 2
+    invoke-virtual {{p0}}, Landroid/widget/ImageView;->getImageTintList()Landroid/content/res/ColorStateList;
+    move-result-object v0
+    if-eqz v0, :set
+    invoke-virtual {{v0}}, Landroid/content/res/ColorStateList;->getDefaultColor()I
+    move-result v0
+    invoke-virtual {{p1}}, Landroid/content/res/ColorStateList;->getDefaultColor()I
+    move-result v1
+    if-eq v0, v1, :done
+    :set
+    invoke-virtual {{p0, p1}}, Landroid/widget/ImageView;->setImageTintList(Landroid/content/res/ColorStateList;)V
+    :done
+    return-void
+.end method
+
+# true when this view already received this color
+.method private static seen(Landroid/view/View;I)Z
+    .locals 3
+    sget-object v0, {J}->painted:Ljava/util/WeakHashMap;
+    if-nez v0, :has
+    new-instance v0, Ljava/util/WeakHashMap;
+    invoke-direct {{v0}}, Ljava/util/WeakHashMap;-><init>()V
+    sput-object v0, {J}->painted:Ljava/util/WeakHashMap;
+    :has
+    invoke-static {{p1}}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    move-result-object v1
+    invoke-virtual {{v0, p0, v1}}, Ljava/util/WeakHashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    move-result-object v2
+    invoke-virtual {{v1, v2}}, Ljava/lang/Integer;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    return v0
+.end method
+
+.method private static filter(Landroid/widget/ImageView;ILandroid/graphics/PorterDuff$Mode;)V
+    .locals 1
+    invoke-static {{p0, p1}}, {J}->seen(Landroid/view/View;I)Z
+    move-result v0
+    if-nez v0, :done
+    invoke-virtual {{p0, p1, p2}}, Landroid/widget/ImageView;->setColorFilter(ILandroid/graphics/PorterDuff$Mode;)V
+    :done
+    return-void
+.end method
+
+.method private static card(Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;I)V
+    .locals 1
+    invoke-static {{p0, p1}}, {J}->seen(Landroid/view/View;I)Z
+    move-result v0
+    if-nez v0, :done
+    invoke-virtual {{p0, p1}}, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;->setBackgroundColor(I)V
+    :done
+    return-void
+.end method
+"""
+    # the helpers themselves must keep calling the framework setters; fields go before the methods
+    t = t.replace(".method public constructor <init>", ".field private static painted:Ljava/util/WeakHashMap;\n\n.method public constructor <init>", 1)
+    jp.write_text(t)
+
 print("Theme patch applied")
