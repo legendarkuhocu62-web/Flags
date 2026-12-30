@@ -446,6 +446,46 @@ s += f"""
     .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :catch
 .end method
 
+.method public static baseBackground(Landroid/app/Activity;Lorg/json/JSONObject;Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;
+    .locals 6
+    :try_start
+    const-string v0, "backgroundImageType"
+    const-string v1, "system"
+    invoke-virtual {{p1, v0, v1}}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "light"
+    invoke-virtual {{v0, v1}}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+    move-result v1
+    if-eqz v1, :check_dark
+    const-string v2, "bg_main_activity_light"
+    goto :resolve
+    :check_dark
+    const-string v1, "dark"
+    invoke-virtual {{v0, v1}}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+    move-result v1
+    if-eqz v1, :system
+    const-string v2, "bg_main_activity_dark"
+    :resolve
+    invoke-virtual {{p0}}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+    move-result-object v3
+    const-string v4, "drawable"
+    invoke-virtual {{p0}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    move-result-object v5
+    invoke-virtual {{v3, v2, v4, v5}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v2
+    if-eqz v2, :system
+    invoke-virtual {{p0, v2}}, Landroid/content/Context;->getDrawable(I)Landroid/graphics/drawable/Drawable;
+    move-result-object v0
+    :try_end
+    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :catch
+    return-object v0
+    :system
+    return-object p2
+    :catch
+    move-exception v0
+    return-object p2
+.end method
+
 .method public static styleMain(Landroid/app/Activity;)V
     .locals 2
     new-instance v0, {P}
@@ -518,7 +558,7 @@ for i, (n, kind, key) in enumerate(RULES):
 .end method
 
 .method public run()V
-    .locals 4
+    .locals 6
     :try_start
     iget-object v0, p0, {P}->activity:Landroid/app/Activity;
     const-string v1, "happ_plus_theme"
@@ -543,10 +583,26 @@ for i, (n, kind, key) in enumerate(RULES):
     invoke-virtual {{v1, v3}}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
     move-result-object v1
     iput-object v1, p0, {P}->root:Landroid/view/View;
-    invoke-static {{v2}}, {G}->background(Lorg/json/JSONObject;)Landroid/graphics/drawable/Drawable;
-    move-result-object v2
-    if-eqz v2, :no_bg
-    invoke-virtual {{v1, v2}}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+    iget-object v3, p0, {P}->json:Lorg/json/JSONObject;
+    invoke-virtual {{v1}}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;
+    move-result-object v4
+    invoke-static {{v0, v3, v4}}, {T}->baseBackground(Landroid/app/Activity;Lorg/json/JSONObject;Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;
+    move-result-object v4
+    invoke-static {{v3}}, {G}->background(Lorg/json/JSONObject;)Landroid/graphics/drawable/Drawable;
+    move-result-object v3
+    if-eqz v3, :no_bg
+    if-eqz v4, :just_gradient
+    const/4 v2, 0x2
+    new-array v5, v2, [Landroid/graphics/drawable/Drawable;
+    const/4 v2, 0x0
+    aput-object v4, v5, v2
+    const/4 v2, 0x1
+    aput-object v3, v5, v2
+    new-instance v2, Landroid/graphics/drawable/LayerDrawable;
+    invoke-direct {{v2, v5}}, Landroid/graphics/drawable/LayerDrawable;-><init>([Landroid/graphics/drawable/Drawable;)V
+    move-object v3, v2
+    :just_gradient
+    invoke-virtual {{v1, v3}}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
     :no_bg
     invoke-virtual {{p0}}, {P}->onGlobalLayout()V
     invoke-virtual {{v1}}, Landroid/view/View;->getViewTreeObserver()Landroid/view/ViewTreeObserver;
