@@ -175,6 +175,26 @@ jobs:
             grep -RInE --include='*.java' "(class|interface) ${c}\\b|new ${c}\\b|instanceof ${c}\\b" jadx-out/sources | head -n 80 || true
           done
 
+      - name: Trace parser result producers and clipboard callback
+        if: always()
+        run: |
+          echo "=== All calls to MainActivity parser error handler J ==="
+          grep -RIn --include='*.smali' 'MainActivity;->J(Lxf3;Z)V' decoded/smali* | head -n 200 || true
+          grep -RIn --include='*.java' -E '\.J\([^;]*xf3|J\(.*xf3' jadx-out/sources | head -n 200 || true
+          echo "=== Parser result interface and subclasses ==="
+          for c in xf3 qf3 sf3 wf3 tf3 uf3 rf3 vf3; do
+            find decoded/smali* -type f -name "$c.smali" -print -exec sed -n '1,260p' {} \;
+            find jadx-out/sources -type f -name "$c.java" -print -exec sed -n '1,220p' {} \;
+          done
+          echo "=== All parser result descriptors and constructors ==="
+          grep -RInE --include='*.smali' 'L(xf3|qf3|sf3|wf3|tf3|uf3|rf3|vf3);|new-instance .*L(qf3|sf3|wf3|tf3|uf3|rf3|vf3);' decoded/smali* | head -n 700 || true
+          echo "=== Clipboard menu callback as4 case 5 ==="
+          sed -n '120,360p' jadx-out/sources/defpackage/as4.java || true
+          echo "=== MainActivity exact parser handler and nearby methods ==="
+          grep -n -B 12 -A 115 'public final void J(xf3' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java || true
+          echo "=== MainActivity parser handler references in Java ==="
+          grep -RIn --include='*.java' 'MainActivity.*J(\|\.J(' jadx-out/sources | head -n 500 || true
+
       - name: Pack all smali
         run: |
           cd decoded
