@@ -325,11 +325,10 @@ jobs:
         run: |
           python3 tools/patch_happ_plus.py decoded
           python3 tools/patch_json_pencil.py decoded
-          python3 tools/patch_theme.py decoded
+          # Theme patch intentionally disabled while isolating the startup crash.
           grep -q 'Happ+' decoded/res/values/strings.xml
           grep -q 'su.happ.proxyutility.plus' decoded/AndroidManifest.xml
           grep -q 'openFlagPicker' decoded/smali_classes2/su/happ/proxyutility/ui/ServerActivity.smali
-          grep -q 'json_power_symbol' decoded/res/layout/activity_main.xml
           grep -q 'setBackgroundColor(I)V' decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali
           grep -Fq 'PorterDuff$Mode;->MULTIPLY' decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali
           echo '=== Generated JsonPainter Smali around parser error ==='
