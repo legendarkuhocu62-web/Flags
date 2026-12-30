@@ -44,6 +44,20 @@ jobs:
           mkdir -p jadx-out
           ./jadx/bin/jadx -d jadx-out Happ.apk || echo "JADX reported decompilation errors; keeping partial output."
 
+      - name: Trace paste action and parser
+        if: always()
+        run: |
+          echo "=== as4 source and Smali ==="
+          find jadx-out/sources decoded/smali* -type f \( -name 'as4.java' -o -name 'as4.smali' \) -print
+          for f in $(find jadx-out/sources decoded/smali* -type f \( -name 'as4.java' -o -name 'as4.smali' \)); do
+            echo "=== $f ==="
+            sed -n '1,260p' "$f"
+          done
+          echo "=== clipboard parser calls in MainActivity ==="
+          grep -n -E -B 12 -A 30 'getPrimaryClip|getText\(|parse.*String|fromJson|Gson|Moshi|clipboard' decoded/smali_classes2/su/happ/proxyutility/feature/main/MainActivity.smali | head -n 900 || true
+          echo "=== source helper references ==="
+          grep -RIn --include='*.java' -E 'getPrimaryClip|getText\(|as4\(' jadx-out/sources/su/happ/proxyutility | head -n 500 || true
+
       - name: Inspect theme and clipboard implementation
         if: always()
         run: |
