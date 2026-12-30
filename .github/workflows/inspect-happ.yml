@@ -334,8 +334,8 @@ jobs:
         run: |
           python3 tools/patch_happ_plus.py decoded
           python3 tools/patch_json_pencil.py decoded
-          # Restore JSON theme import only; keep runtime visual hooks disabled pending safe mapping.
-          HAPP_THEME_IMPORT_ONLY=1 python3 tools/patch_theme.py decoded
+          # Enable theme renderer and keep the isolated JSON importer on the native paste path.
+          python3 tools/patch_theme.py decoded
           python3 tools/patch_theme_import.py decoded
           python3 tools/patch_crashlog.py decoded
           grep -q 'Happ+' decoded/res/values/strings.xml
