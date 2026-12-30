@@ -549,56 +549,15 @@ if not IMPORT_ONLY:
     .method private rules(Landroid/view/View;Ljava/lang/String;)V
         .locals 3
         move-object v0, p2
-        const-string v1, "config_card"
+        const-string v1, "btn_power"
         invoke-virtual {{v0, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
         move-result v1
-        if-eqz v1, :not_row
-        invoke-direct {{p0, p1}}, {P}->row(Landroid/view/View;)V
-        :not_row
+        if-eqz v1, :not_power
+        iget-object v1, p0, {P}->json:Lorg/json/JSONObject;
+        invoke-static {{p1, v1}}, Lsu/happ/proxyutility/plus/JsonPower;->attach(Landroid/view/View;Lorg/json/JSONObject;)V
+        :not_power
     """ + body + f"""    return-void
     .end method
-    
-    # config_card is the RoundableLayout that owns the actual rounded tile fill.
-    # cl_config only hosts selectableItemBackground/ripple and must not be tinted.
-    .method private row(Landroid/view/View;)V
-        .locals 5
-        const-string v0, "serverRowBackgroundColor"
-        invoke-virtual {{p1}}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
-        move-result-object v1
-        const-string v2, "config_activated"
-        const-string v3, "id"
-        iget-object v4, p0, {P}->activity:Landroid/app/Activity;
-        invoke-virtual {{v4}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
-        move-result-object v4
-        invoke-virtual {{v1, v2, v3, v4}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
-        move-result v1
-        invoke-virtual {{p1, v1}}, Landroid/view/View;->findViewById(I)Landroid/view/View;
-        move-result-object v1
-        if-eqz v1, :paint
-        invoke-virtual {{v1}}, Landroid/view/View;->getVisibility()I
-        move-result v1
-        if-nez v1, :paint
-        const-string v0, "selectedServerRowColor"
-        :paint
-        iget-object v1, p0, {P}->json:Lorg/json/JSONObject;
-        invoke-static {{v1, v0}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
-        move-result-object v1
-        if-eqz v1, :end
-        invoke-virtual {{v1}}, Ljava/lang/Long;->longValue()J
-        move-result-wide v1
-        const/16 v3, 0x20
-        ushr-long/2addr v1, v3
-        long-to-int v1, v1
-        instance-of v2, p1, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;
-        if-eqz v2, :end
-        check-cast p1, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;
-        invoke-static {{v1}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
-        move-result-object v2
-        invoke-virtual {{p1, v2}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
-        :end
-        return-void
-    .end method
-    
     
     .method private put(Landroid/view/View;Ljava/lang/String;I)V
         .locals 3
@@ -877,6 +836,271 @@ if not IMPORT_ONLY:
     .end method
     """)
     
+W = "Lsu/happ/proxyutility/plus/JsonPower;"
+(plus / "JsonPower.smali").write_text(f""".class public final {W}
+.super Ljava/lang/Object;
+.implements Landroid/view/ViewTreeObserver$OnPreDrawListener;
+
+.field private static last:Ljava/lang/ref/WeakReference;
+.field private final view:Landroid/widget/ImageView;
+.field private final json:Lorg/json/JSONObject;
+.field private seen:Landroid/graphics/drawable/Drawable;
+
+.method private constructor <init>(Landroid/widget/ImageView;Lorg/json/JSONObject;)V
+    .locals 0
+    invoke-direct {{p0}}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, {W}->view:Landroid/widget/ImageView;
+    iput-object p2, p0, {W}->json:Lorg/json/JSONObject;
+    return-void
+.end method
+
+.method public static attach(Landroid/view/View;Lorg/json/JSONObject;)V
+    .locals 2
+    instance-of v0, p0, Landroid/widget/ImageView;
+    if-eqz v0, :done
+    sget-object v0, {W}->last:Ljava/lang/ref/WeakReference;
+    if-eqz v0, :new
+    invoke-virtual {{v0}}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
+    move-result-object v0
+    if-eq v0, p0, :done
+    :new
+    new-instance v0, Ljava/lang/ref/WeakReference;
+    invoke-direct {{v0, p0}}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
+    sput-object v0, {W}->last:Ljava/lang/ref/WeakReference;
+    move-object v0, p0
+    check-cast v0, Landroid/widget/ImageView;
+    new-instance v1, {W}
+    invoke-direct {{v1, v0, p1}}, {W}-><init>(Landroid/widget/ImageView;Lorg/json/JSONObject;)V
+    invoke-virtual {{p0}}, Landroid/view/View;->getViewTreeObserver()Landroid/view/ViewTreeObserver;
+    move-result-object v0
+    invoke-virtual {{v0, v1}}, Landroid/view/ViewTreeObserver;->addOnPreDrawListener(Landroid/view/ViewTreeObserver$OnPreDrawListener;)V
+    :done
+    return-void
+.end method
+
+# the app swaps the picture for each VPN state; refilter only when it changes
+.method public onPreDraw()Z
+    .locals 3
+    iget-object v0, p0, {W}->view:Landroid/widget/ImageView;
+    invoke-virtual {{v0}}, Landroid/widget/ImageView;->getDrawable()Landroid/graphics/drawable/Drawable;
+    move-result-object v1
+    iget-object v2, p0, {W}->seen:Landroid/graphics/drawable/Drawable;
+    if-eq v1, v2, :done
+    iput-object v1, p0, {W}->seen:Landroid/graphics/drawable/Drawable;
+    :try_start
+    invoke-direct {{p0, v1}}, {W}->filter(Landroid/graphics/drawable/Drawable;)Landroid/graphics/ColorFilter;
+    move-result-object v2
+    invoke-virtual {{v0, v2}}, Landroid/widget/ImageView;->setColorFilter(Landroid/graphics/ColorFilter;)V
+    :try_end
+    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :fail
+    :done
+    const/4 v0, 0x1
+    return v0
+    :fail
+    move-exception v0
+    const/4 v0, 0x1
+    return v0
+.end method
+
+.method private static lum(I)F
+    .locals 3
+    invoke-static {{p0}}, Landroid/graphics/Color;->red(I)I
+    move-result v0
+    int-to-float v0, v0
+    const v1, 0x3e991687    # 0.299f
+    mul-float/2addr v0, v1
+    invoke-static {{p0}}, Landroid/graphics/Color;->green(I)I
+    move-result v1
+    int-to-float v1, v1
+    const v2, 0x3f1645a2    # 0.587f
+    mul-float/2addr v1, v2
+    add-float/2addr v0, v1
+    invoke-static {{p0}}, Landroid/graphics/Color;->blue(I)I
+    move-result v1
+    int-to-float v1, v1
+    const v2, 0x3de978d5    # 0.114f
+    mul-float/2addr v1, v2
+    add-float/2addr v0, v1
+    return v0
+.end method
+
+# face of the button -> buttonColor, power symbol -> powerIconColor, rings keep their relative shade
+.method private filter(Landroid/graphics/drawable/Drawable;)Landroid/graphics/ColorFilter;
+    .locals 13
+    const/4 v0, 0x0
+    instance-of v1, p1, Landroid/graphics/drawable/BitmapDrawable;
+    if-eqz v1, :none
+    check-cast p1, Landroid/graphics/drawable/BitmapDrawable;
+    invoke-virtual {{p1}}, Landroid/graphics/drawable/BitmapDrawable;->getBitmap()Landroid/graphics/Bitmap;
+    move-result-object v1
+    iget-object v2, p0, {W}->json:Lorg/json/JSONObject;
+    const-string v3, "buttonColor"
+    invoke-static {{v2, v3}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+    move-result-object v3
+    if-eqz v3, :none
+    const-string v4, "powerIconColor"
+    invoke-static {{v2, v4}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+    move-result-object v4
+    if-eqz v4, :none
+    invoke-virtual {{v1}}, Landroid/graphics/Bitmap;->getWidth()I
+    move-result v5
+    invoke-virtual {{v1}}, Landroid/graphics/Bitmap;->getHeight()I
+    move-result v6
+    mul-int/lit8 v7, v5, 0x20
+    div-int/lit8 v7, v7, 0x64
+    div-int/lit8 v8, v6, 0x2
+    invoke-virtual {{v1, v7, v8}}, Landroid/graphics/Bitmap;->getPixel(II)I
+    move-result v7
+    invoke-static {{v7}}, {W}->lum(I)F
+    move-result v7    # v7 = face
+    move v8, v7       # v8 = symbol: the pixel that differs most from the face
+    div-int/lit8 v5, v5, 0x2
+    mul-int/lit8 v9, v6, 0x1e
+    div-int/lit8 v9, v9, 0x64
+    mul-int/lit8 v6, v6, 0x3c
+    div-int/lit8 v6, v6, 0x64
+    :scan
+    if-ge v9, v6, :scanned
+    invoke-virtual {{v1, v5, v9}}, Landroid/graphics/Bitmap;->getPixel(II)I
+    move-result v10
+    invoke-static {{v10}}, Landroid/graphics/Color;->alpha(I)I
+    move-result v11
+    const/16 v12, 0xc8
+    if-lt v11, v12, :next
+    invoke-static {{v10}}, {W}->lum(I)F
+    move-result v10
+    sub-float v11, v10, v7
+    invoke-static {{v11}}, Ljava/lang/Math;->abs(F)F
+    move-result v11
+    sub-float v12, v8, v7
+    invoke-static {{v12}}, Ljava/lang/Math;->abs(F)F
+    move-result v12
+    cmpl-float v11, v11, v12
+    if-lez v11, :next
+    move v8, v10
+    :next
+    add-int/lit8 v9, v9, 0x1
+    goto :scan
+    :scanned
+    sub-float/2addr v7, v8    # v7 = face - symbol
+    invoke-static {{v7}}, Ljava/lang/Math;->abs(F)F
+    move-result v1
+    const/high16 v2, 0x41000000    # 8.0f
+    cmpg-float v1, v1, v2
+    if-ltz v1, :none
+    invoke-virtual {{v3}}, Ljava/lang/Long;->longValue()J
+    move-result-wide v1
+    const/16 v5, 0x20
+    ushr-long/2addr v1, v5
+    long-to-int v3, v1    # button ARGB
+    invoke-virtual {{v4}}, Ljava/lang/Long;->longValue()J
+    move-result-wide v1
+    ushr-long/2addr v1, v5
+    long-to-int v4, v1    # icon ARGB
+    const/16 v1, 0x14
+    new-array v1, v1, [F
+    const/high16 v2, 0x3f800000    # 1.0f
+    const/16 v5, 0x12
+    aput v2, v1, v5
+    const/4 v2, 0x0    # channel 0..2 = R, G, B
+    :channel
+    const/4 v5, 0x3
+    if-ge v2, v5, :built
+    mul-int/lit8 v5, v2, 0x8
+    rsub-int/lit8 v5, v5, 0x10
+    ushr-int v6, v3, v5
+    and-int/lit16 v6, v6, 0xff
+    ushr-int v5, v4, v5
+    and-int/lit16 v5, v5, 0xff
+    sub-int/2addr v6, v5
+    int-to-float v6, v6
+    div-float/2addr v6, v7    # k = (button - icon) / (face - symbol)
+    int-to-float v5, v5
+    mul-float v9, v6, v8
+    sub-float/2addr v5, v9    # offset = icon - k * symbol
+    mul-int/lit8 v9, v2, 0x5
+    const v10, 0x3e991687
+    mul-float/2addr v10, v6
+    aput v10, v1, v9
+    add-int/lit8 v9, v9, 0x1
+    const v10, 0x3f1645a2
+    mul-float/2addr v10, v6
+    aput v10, v1, v9
+    add-int/lit8 v9, v9, 0x1
+    const v10, 0x3de978d5
+    mul-float/2addr v10, v6
+    aput v10, v1, v9
+    add-int/lit8 v9, v9, 0x2
+    aput v5, v1, v9
+    add-int/lit8 v2, v2, 0x1
+    goto :channel
+    :built
+    new-instance v0, Landroid/graphics/ColorMatrixColorFilter;
+    invoke-direct {{v0, v1}}, Landroid/graphics/ColorMatrixColorFilter;-><init>([F)V
+    :none
+    return-object v0
+.end method
+""")
+
+    # Server adapter supplies the exact selected/unselected drawable resource.
+    wg = one("wg7")
+    ws = wg.read_text()
+    ws, wn = re.subn(r"invoke-virtual \\{([vp]\\d+), ([vp]\\d+)\\}, Landroid/view/View;->setBackgroundResource\\(I\\)V",
+                    lambda m: f"invoke-static {{{m[1]}, {m[2]}}}, {T}->rowBackground(Landroid/view/View;I)V", ws)
+    assert wn >= 1, wn
+    wg.write_text(ws)
+    move_to_classes3(wg)
+
+    f = plus / "JsonTheme.smali"
+    f.write_text(f.read_text() + f"""
+.method public static rowBackground(Landroid/view/View;I)V
+    .locals 5
+    :try_start
+    invoke-virtual {{p0}}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+    move-result-object v0
+    invoke-virtual {{v0, p1}}, Landroid/content/res/Resources;->getResourceEntryName(I)Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "bg_server_config"
+    invoke-virtual {{v0, v1}}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+    move-result v1
+    if-eqz v1, :original
+    const-string v1, "selected"
+    invoke-virtual {{v0, v1}}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+    move-result v1
+    const-string v0, "serverRowBackgroundColor"
+    if-eqz v1, :key
+    const-string v0, "selectedServerRowColor"
+    :key
+    invoke-virtual {{p0}}, Landroid/view/View;->getContext()Landroid/content/Context;
+    move-result-object v1
+    invoke-static {{v1}}, {T}->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+    move-result-object v1
+    const-string v2, "json"
+    const-string v3, ""
+    invoke-interface {{v1, v2, v3}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    new-instance v2, Lorg/json/JSONObject;
+    invoke-direct {{v2, v1}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
+    invoke-static {{v2, v0}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+    move-result-object v0
+    if-eqz v0, :original
+    invoke-virtual {{v0}}, Ljava/lang/Long;->longValue()J
+    move-result-wide v0
+    const/16 v2, 0x20
+    ushr-long/2addr v0, v2
+    long-to-int v0, v0
+    invoke-static {{v0}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+    move-result-object v0
+    invoke-virtual {{p0, v0}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
+    :try_end
+    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :original
+    return-void
+    :original
+    invoke-virtual {{p0, p1}}, Landroid/view/View;->setBackgroundResource(I)V
+    return-void
+.end method
+""")
+
     move_to_classes3(main)
     move_to_classes3(bc)
     print("Theme patch applied")
