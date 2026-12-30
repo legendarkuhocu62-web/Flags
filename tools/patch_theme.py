@@ -567,7 +567,7 @@ if not IMPORT_ONLY:
         move-result-object v1
         const-string v2, "config_activated"
         const-string v3, "id"
-        iget-object v4, p0, {{P}}->activity:Landroid/app/Activity;
+        iget-object v4, p0, {P}->activity:Landroid/app/Activity;
         invoke-virtual {{v4}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
         move-result-object v4
         invoke-virtual {{v1, v2, v3, v4}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
@@ -580,8 +580,8 @@ if not IMPORT_ONLY:
         if-nez v1, :paint
         const-string v0, "selectedServerRowColor"
         :paint
-        iget-object v1, p0, {{P}}->json:Lorg/json/JSONObject;
-        invoke-static {{v1, v0}}, {{T}}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+        iget-object v1, p0, {P}->json:Lorg/json/JSONObject;
+        invoke-static {{v1, v0}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
         move-result-object v1
         if-eqz v1, :end
         invoke-virtual {{v1}}, Ljava/lang/Long;->longValue()J
