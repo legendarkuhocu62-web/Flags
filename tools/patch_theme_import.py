@@ -13,15 +13,15 @@ needle = """    if-nez p3, :cond_6
 
     .line 61"""
 assert src.count(needle) == 1, "Q raw-text insertion point changed"
-hook = """    if-nez p3, :cond_6
-
-    # Detect iOS Happ theme JSON before the native server/config parser.
+hook = """    # Detect iOS Happ theme JSON before any native parser branch.
     invoke-static {p0, p1}, Lsu/happ/proxyutility/plus/JsonThemeImport;->tryImport(Landroid/app/Activity;Ljava/lang/String;)Z
     move-result v1
     if-eqz v1, :theme_import_continue
     sget-object v1, Lx29;->a:Lx29;
     return-object v1
     :theme_import_continue
+
+    if-nez p3, :cond_6
 
     .line 61"""
 src = src.replace(needle, hook, 1)
