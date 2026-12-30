@@ -402,7 +402,7 @@ rule("toolbar_main_dev_mode", 1, "topBarButtonsColor")
 rule("btn_power", 3, "buttonColor")
 rule("json_power_symbol", 2, "powerIconColor")
 rule("btn_power_circle", 2, "buttonColor")
-rule("btn_power_disconnect", 1, "serverRowTitleTextColor")
+rule("btn_power_disconnect", 1, "buttonTextColor")
 rule("btn_power_connected_time", 1, "buttonTimerColor")
 rule("btn_ai_helper btn_clipboard btn_qr_code", 0, "buttonColor")
 rule("btn_ai_helper btn_clipboard btn_qr_code", 1, "buttonTextColor")
@@ -592,6 +592,7 @@ for i, (n, kind, key) in enumerate(RULES):
     const/16 v3, 0x20
     ushr-long/2addr v1, v3
     long-to-int v1, v1
+    check-cast p1, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;
     invoke-virtual {p1, v1}, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;->setBackgroundColor(I)V
     :end
     return-void
