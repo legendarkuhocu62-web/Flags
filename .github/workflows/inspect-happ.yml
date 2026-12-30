@@ -335,6 +335,29 @@ jobs:
           cp decoded/smali_classes2/su/happ/proxyutility/ui/ServerActivity.smali diagnostics/
           cp decoded/res/values/public.xml diagnostics/
 
+      - name: Capture theme runtime targets
+        if: always()
+        run: |
+          mkdir -p theme-runtime
+          for f in decoded/smali*/bc.smali decoded/smali*/cp.smali decoded/smali*/po.smali decoded/smali*/bs.smali decoded/smali*/gi4.smali decoded/smali*/pz0.smali decoded/smali*/su/happ/proxyutility/plus/JsonTheme.smali; do
+            [ -f "$f" ] || continue
+            cp --parents "$f" theme-runtime/
+          done
+          echo "=== Theme hook method and AppColors model ==="
+          grep -n -B 8 -A 100 -E '^\.method .* k\(Z\)Lcp;|^\.field .* (a|b|c):' decoded/smali*/bc.smali decoded/smali*/cp.smali decoded/smali*/po.smali decoded/smali*/bs.smali || true
+          echo "=== Theme hook call and diagnostics inventory ==="
+          grep -RIn --include='*.smali' 'JsonTheme;->apply\|JsonTheme;->tryImport' decoded/smali* || true
+          find theme-runtime -type f -print
+
+      - name: Upload theme runtime targets
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: happ-plus-theme-runtime
+          path: theme-runtime/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
