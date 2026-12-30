@@ -399,7 +399,8 @@ def rule(names, kind, key):
     RULES.extend((n, kind, key) for n in names.split())
 rule("toolbar_main_settings toolbar_main_add btn_stories btn_invalid_time btn_notification_disabled btn_jobs", 2, "topBarButtonsColor")
 rule("toolbar_main_dev_mode", 1, "topBarButtonsColor")
-rule("btn_power", 2, "powerIconColor")
+rule("btn_power", 3, "buttonColor")
+rule("json_power_symbol", 2, "powerIconColor")
 rule("btn_power_circle", 2, "buttonColor")
 rule("btn_power_disconnect", 1, "serverRowTitleTextColor")
 rule("btn_power_connected_time", 1, "buttonTimerColor")
@@ -552,7 +553,7 @@ for i, (n, kind, key) in enumerate(RULES):
     const/4 v1, 0x0
     invoke-virtual {{p1, v1}}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
     :not_root
-    const-string v1, "config_layout"
+    const-string v1, "config_card"
     invoke-virtual {{v0, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v1
     if-eqz v1, :not_row
@@ -564,50 +565,59 @@ for i, (n, kind, key) in enumerate(RULES):
 # server card; the selected one shows the config_activated marker
 .method private row(Landroid/view/View;)V
     .locals 4
-    invoke-virtual {{p1}}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+    invoke-virtual {p1}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
     move-result-object v0
     const-string v1, "config_activated"
     const-string v2, "id"
     iget-object v3, p0, {P}->activity:Landroid/app/Activity;
-    invoke-virtual {{v3}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    invoke-virtual {v3}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
     move-result-object v3
-    invoke-virtual {{v0, v1, v2, v3}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    invoke-virtual {v0, v1, v2, v3}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v1
     const-string v0, "serverRowBackgroundColor"
-    invoke-virtual {{p1, v1}}, Landroid/view/View;->findViewById(I)Landroid/view/View;
+    invoke-virtual {p1, v1}, Landroid/view/View;->findViewById(I)Landroid/view/View;
     move-result-object v1
     if-eqz v1, :paint
-    invoke-virtual {{v1}}, Landroid/view/View;->getVisibility()I
+    invoke-virtual {v1}, Landroid/view/View;->getVisibility()I
     move-result v1
     if-nez v1, :paint
     const-string v0, "selectedServerRowColor"
     :paint
-    const/4 v1, 0x0
-    invoke-direct {{p0, p1, v0, v1}}, {P}->put(Landroid/view/View;Ljava/lang/String;I)V
+    iget-object v1, p0, {P}->json:Lorg/json/JSONObject;
+    invoke-static {v1, v0}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+    move-result-object v1
+    if-eqz v1, :end
+    invoke-virtual {v1}, Ljava/lang/Long;->longValue()J
+    move-result-wide v1
+    const/16 v3, 0x20
+    ushr-long/2addr v1, v3
+    long-to-int v1, v1
+    invoke-virtual {p1, v1}, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;->setBackgroundColor(I)V
+    :end
     return-void
-.end method
+
 
 .method private put(Landroid/view/View;Ljava/lang/String;I)V
     .locals 3
     iget-object v0, p0, {P}->json:Lorg/json/JSONObject;
-    invoke-static {{v0, p2}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+    invoke-static {v0, p2}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
     move-result-object v0
     if-eqz v0, :end
-    invoke-virtual {{v0}}, Ljava/lang/Long;->longValue()J
+    invoke-virtual {v0}, Ljava/lang/Long;->longValue()J
     move-result-wide v0
     const/16 v2, 0x20
     ushr-long/2addr v0, v2
     long-to-int v0, v0
-    invoke-static {{v0}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+    invoke-static {v0}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
     move-result-object v1
     if-nez p3, :not_bg
-    invoke-virtual {{p1}}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;
+    invoke-virtual {p1}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;
     move-result-object v2
     if-nez v2, :tint
-    invoke-virtual {{p1, v0}}, Landroid/view/View;->setBackgroundColor(I)V
+    invoke-virtual {p1, v0}, Landroid/view/View;->setBackgroundColor(I)V
     return-void
     :tint
-    invoke-virtual {{p1, v1}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
+    invoke-virtual {p1, v1}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
     return-void
     :not_bg
     const/4 v2, 0x1
@@ -615,28 +625,37 @@ for i, (n, kind, key) in enumerate(RULES):
     instance-of v2, p1, Landroid/widget/TextView;
     if-eqz v2, :end
     check-cast p1, Landroid/widget/TextView;
-    invoke-virtual {{p1, v0}}, Landroid/widget/TextView;->setTextColor(I)V
+    invoke-virtual {p1, v0}, Landroid/widget/TextView;->setTextColor(I)V
     return-void
     :icon
+    const/4 v2, 0x3
+    if-ne p3, v2, :normal_icon
+    instance-of v2, p1, Landroid/widget/ImageView;
+    if-eqz v2, :end
+    check-cast p1, Landroid/widget/ImageView;
+    sget-object v2, Landroid/graphics/PorterDuff$Mode;->MULTIPLY:Landroid/graphics/PorterDuff$Mode;
+    invoke-virtual {p1, v0, v2}, Landroid/widget/ImageView;->setColorFilter(ILandroid/graphics/PorterDuff$Mode;)V
+    return-void
+    :normal_icon
     instance-of v2, p1, Landroid/widget/ImageView;
     if-eqz v2, :group
     check-cast p1, Landroid/widget/ImageView;
-    invoke-virtual {{p1, v1}}, Landroid/widget/ImageView;->setImageTintList(Landroid/content/res/ColorStateList;)V
+    invoke-virtual {p1, v1}, Landroid/widget/ImageView;->setImageTintList(Landroid/content/res/ColorStateList;)V
     return-void
     :group
     instance-of v2, p1, Landroid/view/ViewGroup;
     if-eqz v2, :end
     check-cast p1, Landroid/view/ViewGroup;
     const/4 v2, 0x0
-    invoke-virtual {{p1, v2}}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+    invoke-virtual {p1, v2}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
     move-result-object v0
     instance-of v2, v0, Landroid/widget/ImageView;
     if-eqz v2, :end
     check-cast v0, Landroid/widget/ImageView;
-    invoke-virtual {{v0, v1}}, Landroid/widget/ImageView;->setImageTintList(Landroid/content/res/ColorStateList;)V
+    invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setImageTintList(Landroid/content/res/ColorStateList;)V
     :end
     return-void
-.end method
+
 """)
 
 (plus / "JsonGradient.smali").write_text(f""".class public final {G}
@@ -844,6 +863,18 @@ for i, (n, kind, key) in enumerate(RULES):
     return-object v0
 .end method
 """)
+
+# Add a dedicated foreground glyph: btn_power's native PNG contains the entire button,
+# not a standalone symbol. Tinting that PNG as an icon hides the glyph.
+layout = root / "res/layout/activity_main.xml"
+xml = layout.read_text()
+circle = re.compile(r'(<androidx\.appcompat\.widget\.AppCompatImageView android:id="@id/btn_power_circle".*? />)', re.S)
+overlay = """\n                <androidx.appcompat.widget.AppCompatImageView android:id="@+id/json_power_symbol" android:layout_width="52.0dip" android:layout_height="52.0dip" android:importantForAccessibility="no" app:srcCompat="@drawable/json_power_symbol" app:layout_constraintBottom_toBottomOf="@id/btn_power" app:layout_constraintEnd_toEndOf="@id/btn_power" app:layout_constraintStart_toStartOf="@id/btn_power" app:layout_constraintTop_toTopOf="@id/btn_power" />"""
+xml, n = circle.subn(lambda m: m.group(1) + overlay, xml)
+assert n == 1, f"btn_power_circle layout match count: {n}"
+layout.write_text(xml)
+drawable = root / "res/drawable/json_power_symbol.xml"
+drawable.write_text("""<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="52.0dip" android:height="52.0dip" android:viewportWidth="24.0" android:viewportHeight="24.0">\n    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,3.0 L12,11.0 M6.35,6.35 A8.0,8.0 0,1 0,17.65 6.35" />\n</vector>\n""")
 
 move_to_classes3(main)
 move_to_classes3(bc)
