@@ -243,6 +243,25 @@ m = m.replace('android:authorities="su.happ.proxyutility.', 'android:authorities
 m = m.replace('android:name="su.happ.proxyutility.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"', 'android:name="su.happ.proxyutility.plus.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"')
 manifest.write_text(m)
 
+# Rewrite explicit intra-app broadcast targets to the Happ+ application ID.
+# These are distinct from API bundle IDs and must follow the renamed package.
+for smali_file in root.glob("smali*/**/*.smali"):
+    lines = smali_file.read_text(errors="ignore").splitlines(keepends=True)
+    changed = False
+    for i, line in enumerate(lines):
+        match = re.search(r'const-string (v\\d+|p\\d+), "su\\.happ\\.proxyutility"', line)
+        if not match:
+            continue
+        register = match.group(1)
+        for j in range(i + 1, min(i + 22, len(lines))):
+            if re.search(r'->setPackage\\(Ljava/lang/String;\\)Landroid/content/Intent;', lines[j]):
+                if re.search(r'\\{[^}]*\\b' + re.escape(register) + r'\\}', lines[j]):
+                    lines[i] = line.replace('"su.happ.proxyutility"', '"su.happ.proxyutility.plus"')
+                    changed = True
+                break
+    if changed:
+        smali_file.write_text("".join(lines))
+
 # Keep the FileProvider authority in bytecode synchronized with the renamed manifest authority.
 for smali_file in root.glob("smali*/**/*.smali"):
     bytecode = smali_file.read_text(errors="ignore")
