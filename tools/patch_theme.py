@@ -575,7 +575,7 @@ for i, (n, kind, key) in enumerate(RULES):
     invoke-virtual {{v0, v1, v2, v3}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v1
     const-string v0, "serverRowBackgroundColor"
-    invoke-virtual {p1, v1}, Landroid/view/View;->findViewById(I)Landroid/view/View;
+    invoke-virtual {{p1, v1}}, Landroid/view/View;->findViewById(I)Landroid/view/View;
     move-result-object v1
     if-eqz v1, :paint
     invoke-virtual {{v1}}, Landroid/view/View;->getVisibility()I
@@ -593,7 +593,7 @@ for i, (n, kind, key) in enumerate(RULES):
     ushr-long/2addr v1, v3
     long-to-int v1, v1
     check-cast p1, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;
-    invoke-virtual {p1, v1}, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;->setBackgroundColor(I)V
+    invoke-virtual {{p1, v1}}, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;->setBackgroundColor(I)V
     :end
     return-void
 
@@ -615,10 +615,10 @@ for i, (n, kind, key) in enumerate(RULES):
     invoke-virtual {{p1}}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;
     move-result-object v2
     if-nez v2, :tint
-    invoke-virtual {p1, v0}, Landroid/view/View;->setBackgroundColor(I)V
+    invoke-virtual {{p1, v0}}, Landroid/view/View;->setBackgroundColor(I)V
     return-void
     :tint
-    invoke-virtual {p1, v1}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
+    invoke-virtual {{p1, v1}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
     return-void
     :not_bg
     const/4 v2, 0x1
@@ -626,7 +626,7 @@ for i, (n, kind, key) in enumerate(RULES):
     instance-of v2, p1, Landroid/widget/TextView;
     if-eqz v2, :end
     check-cast p1, Landroid/widget/TextView;
-    invoke-virtual {p1, v0}, Landroid/widget/TextView;->setTextColor(I)V
+    invoke-virtual {{p1, v0}}, Landroid/widget/TextView;->setTextColor(I)V
     return-void
     :icon
     const/4 v2, 0x3
@@ -635,20 +635,20 @@ for i, (n, kind, key) in enumerate(RULES):
     if-eqz v2, :end
     check-cast p1, Landroid/widget/ImageView;
     sget-object v2, Landroid/graphics/PorterDuff$Mode;->MULTIPLY:Landroid/graphics/PorterDuff$Mode;
-    invoke-virtual {p1, v0, v2}, Landroid/widget/ImageView;->setColorFilter(ILandroid/graphics/PorterDuff$Mode;)V
+    invoke-virtual {{p1, v0, v2}}, Landroid/widget/ImageView;->setColorFilter(ILandroid/graphics/PorterDuff$Mode;)V
     return-void
     :normal_icon
     instance-of v2, p1, Landroid/widget/ImageView;
     if-eqz v2, :group
     check-cast p1, Landroid/widget/ImageView;
-    invoke-virtual {p1, v1}, Landroid/widget/ImageView;->setImageTintList(Landroid/content/res/ColorStateList;)V
+    invoke-virtual {{p1, v1}}, Landroid/widget/ImageView;->setImageTintList(Landroid/content/res/ColorStateList;)V
     return-void
     :group
     instance-of v2, p1, Landroid/view/ViewGroup;
     if-eqz v2, :end
     check-cast p1, Landroid/view/ViewGroup;
     const/4 v2, 0x0
-    invoke-virtual {p1, v2}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+    invoke-virtual {{p1, v2}}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
     move-result-object v0
     instance-of v2, v0, Landroid/widget/ImageView;
     if-eqz v2, :end
