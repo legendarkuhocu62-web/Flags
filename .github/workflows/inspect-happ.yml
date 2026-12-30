@@ -338,6 +338,10 @@ jobs:
           python3 tools/patch_theme.py decoded
           python3 tools/patch_theme_import.py decoded
           python3 tools/patch_crashlog.py decoded
+          # Fail early if the Claude theme additions were not applied to decoded resources/Smali.
+          grep -q 'android:id="@id/divider_top"' decoded/res/layout/item_server_spacer.xml
+          grep -q 'btn_power_circle' decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali
+          grep -q 'JsonTheme;->raw' decoded/smali_classes3/su/happ/proxyutility/plus/JsonTheme.smali
           grep -q 'Happ+' decoded/res/values/strings.xml
           grep -q 'su.happ.proxyutility.plus' decoded/AndroidManifest.xml
           grep -q 'openFlagPicker' decoded/smali_classes2/su/happ/proxyutility/ui/ServerActivity.smali
