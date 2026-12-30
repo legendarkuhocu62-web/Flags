@@ -195,6 +195,20 @@ jobs:
           echo "=== MainActivity parser handler references in Java ==="
           grep -RIn --include='*.java' 'MainActivity.*J(\|\.J(' jadx-out/sources | head -n 500 || true
 
+      - name: Trace parser coroutine and JSON decoder
+        if: always()
+        run: |
+          echo "=== hc1 Java source ==="
+          sed -n '1,360p' jadx-out/sources/defpackage/hc1.java || true
+          echo "=== hc1 Smali around parser result dispatch ==="
+          sed -n '1,900p' decoded/smali/hc1.smali || true
+          echo "=== All constructors / producers of parser result types ==="
+          grep -RInE --include='*.smali' 'new-instance .*L(qf3|sf3|wf3|tf3|uf3|rf3|vf3);|sget-object .*L(qf3|sf3|wf3|tf3|uf3|rf3|vf3);|new-instance .*L[a-zA-Z0-9]+;' decoded/smali* | grep -E 'qf3|sf3|wf3|tf3|uf3|rf3|vf3' | head -n 900 || true
+          echo "=== All uses of xf3 types in Java ==="
+          grep -RInE --include='*.java' 'xf3|qf3|sf3|wf3|tf3|uf3|rf3|vf3' jadx-out/sources | head -n 1200 || true
+          echo "=== JSON parser libraries and helper class call sites ==="
+          grep -RInE --include='*.java' 'JsonReader|JsonParser|JsonObject|JSONObject|Gson|Moshi|kotlinx.serialization|fromJson|parseFrom|parseJson|parse.*String' jadx-out/sources/defpackage | head -n 1600 || true
+
       - name: Pack all smali
         run: |
           cd decoded
