@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/inspect-happ.yml"
       - "tools/patch_happ_plus.py"
+      - "tools/patch_json_pencil.py"
 
 permissions:
   contents: read
@@ -157,6 +158,7 @@ jobs:
       - name: Patch Happ+ features
         run: |
           python3 tools/patch_happ_plus.py decoded
+          python3 tools/patch_json_pencil.py decoded
           grep -q 'Happ+' decoded/res/values/strings.xml
           grep -q 'su.happ.proxyutility.plus' decoded/AndroidManifest.xml
           grep -q 'openFlagPicker' decoded/smali_classes2/su/happ/proxyutility/ui/ServerActivity.smali
