@@ -425,6 +425,7 @@ if not IMPORT_ONLY:
     rule("icon_link", 2, "supportIconColor")
     rule("config_name", 1, "serverRowTitleTextColor")
     rule("config_description tv_config_affiliation_info", 1, "serverRowSubTitleTextColor")
+    rule("btn_power_circle", 3, "elipseColors")
     rule("config_edit", 2, "serverRowChevronColor")
     # Subtle separators and selected marker: subtitle color at 0x26 alpha.
     rule("divider_top divider_middle divider_bottom config_activated", 4, "serverRowSubTitleTextColor")
@@ -1261,5 +1262,42 @@ if jp.exists():
     # the helpers themselves must keep calling the framework setters; fields go before the methods
     t = t.replace(".method public constructor <init>", ".field private static painted:Ljava/util/WeakHashMap;\n\n.method public constructor <init>", 1)
     jp.write_text(t)
+
+print("Theme patch applied")
+
+# 5. The line between servers is its own layout (item_server_spacer) whose View has no id:
+#    give it one that the divider rule already paints.
+spacer = root / "res/layout/item_server_spacer.xml"
+x, n = re.subn(r"<View ", '<View android:id="@id/divider_top" ', spacer.read_text(), count=1)
+assert n == 1, "item_server_spacer.xml changed"
+spacer.write_text(x)
+
+# elipseColors is an array: color() takes its first entry
+jt = root / "smali_classes3/su/happ/proxyutility/plus/JsonTheme.smali"
+if jt.exists():
+    R = "Lsu/happ/proxyutility/plus/JsonTheme;"
+    t = jt.read_text()
+    a = re.search(r"\.method public static color\(", t).start()
+    b = t.index(".end method", a)
+    body, n = re.subn(r"invoke-virtual \{p0, p1\}, Lorg/json/JSONObject;->optString\(Ljava/lang/String;\)Ljava/lang/String;",
+                      f"invoke-static {{p0, p1}}, {R}->raw(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/String;", t[a:b])
+    assert n == 1
+    t = t[:a] + body + t[b:] + f"""
+.method private static raw(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/String;
+    .locals 2
+    invoke-virtual {{p0, p1}}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
+    move-result-object v0
+    if-eqz v0, :plain
+    const/4 v1, 0x0
+    invoke-virtual {{v0, v1}}, Lorg/json/JSONArray;->optString(I)Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+    :plain
+    invoke-virtual {{p0, p1}}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+.end method
+"""
+    jt.write_text(t)
 
 print("Theme patch applied")
