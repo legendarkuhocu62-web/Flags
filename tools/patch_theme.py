@@ -592,7 +592,9 @@ if not IMPORT_ONLY:
         instance-of v2, p1, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;
         if-eqz v2, :end
         check-cast p1, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;
-        invoke-virtual {{p1, v1}}, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;->setBackgroundColor(I)V
+        invoke-static {{v1}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+        move-result-object v2
+        invoke-virtual {{p1, v2}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
         :end
         return-void
     .end method
