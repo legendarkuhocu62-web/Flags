@@ -79,7 +79,9 @@ jobs:
           from pathlib import Path
           import re, shutil
           roots = [p for p in Path("decoded").glob("smali*") if p.is_dir()]
-          needles = ("ServerCustomConfigActivity", "Loh7;", "Lkh7;")
+          targets = ("ServerCustomConfigActivity", "oh7", "kh7", "gm1", "u38")
+          # Copy target classes and all synthetic/inner classes whose descriptors
+          # share the same owner prefix (for example Lgm1$1;).
           found = set()
           for root in roots:
               for path in root.rglob("*.smali"):
@@ -87,7 +89,12 @@ jobs:
                       data = path.read_text(errors="ignore")
                   except Exception:
                       continue
-                  if any(n in data for n in needles):
+                  declaration = re.search(r"^\\.class .*?L([^;]+);", data, re.M)
+                  if not declaration:
+                      continue
+                  desc = declaration.group(1)
+                  base = desc.split("$", 1)[0].rsplit("/", 1)[-1]
+                  if base in targets or "ServerCustomConfigActivity" in desc:
                       found.add(path)
           out = Path("compose-inspection/smali-candidates")
           index = []
@@ -96,26 +103,19 @@ jobs:
               dest = out / rel
               dest.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(path, dest)
-              index.append(f"{path}\t{len(path.read_text(errors='ignore').splitlines())} lines")
-          (out / "INDEX.txt").write_text("\n".join(index) + "\n")
-          print("=== Exact Smali candidate classes ===")
-          print("\n".join(index) if index else "No exact class-name matches; falling back to Compose/Intent references.")
-          # Also capture classes that declare the reported obfuscated owners, even if only
-          # their class descriptor is present and not referenced by another class.
-          for root in roots:
-              for path in root.rglob("*.smali"):
-                  try:
-                      data = path.read_text(errors="ignore")
-                  except Exception:
-                      continue
-                  if re.search(r"^\.class .*L(?:oh7|kh7);", data, re.M):
-                      if path not in found:
-                          rel = path.relative_to("decoded")
-                          dest = out / rel
-                          dest.parent.mkdir(parents=True, exist_ok=True)
-                          shutil.copy2(path, dest)
-                          found.add(path)
-                          print(f"DECLARATION {path}")
+              index.append(f"{path}\\t{len(path.read_text(errors='ignore').splitlines())} lines")
+          (out / "INDEX.txt").write_text("\\n".join(index) + "\\n")
+          print("=== Requested classes and inner classes ===")
+          print("\\n".join(index) if index else "No requested class declarations found.")
+          # Include the workflow and current patcher beside the Smali bundle.
+          shutil.copy2(".github/workflows/inspect-happ.yml", out / "inspect-happ.yml")
+          shutil.copy2("tools/patch_happ_plus.py", out / "patch_happ_plus.py")
+          if not any("ServerCustomConfigActivity" in str(p) for p in found):
+              raise SystemExit("ServerCustomConfigActivity was not extracted")
+          missing = [name for name in ("oh7", "kh7", "gm1", "u38") if not any(
+              re.search(r"^\\.class .*?L(?:[^;]*/)?"+re.escape(name)+r"(?:\\$[^;]+)?;", p.read_text(errors="ignore"), re.M)
+              for p in found)]
+          print("Missing target classes: " + (", ".join(missing) if missing else "none"))
           PY
           echo "=== Compose screen activity references ==="
           grep -RInE 'ServerCustomConfigActivity|Loh7;|Lkh7;|guid' compose-inspection/smali-candidates | head -n 300 || true
