@@ -386,6 +386,17 @@ assert n == 1, "power image selector hook"
 s = s[:a] + power_method + s[b:]
 main.write_text(s)
 
+# Apply settingsControlsTintColor to switches, checkboxes and sliders in every Activity.
+base = one("su/happ/proxyutility/ui/BaseActivity")
+bs = base.read_text()
+a = bs.index(".method public onResume()V")
+b = bs.index(".end method", a)
+resume = bs[a:b]
+i = resume.rfind("    return-void")
+assert i >= 0
+resume = resume[:i] + f"    invoke-static {{p0}}, {T}->styleControls(Landroid/app/Activity;)V\n" + resume[i:]
+base.write_text(bs[:a] + resume + bs[b:])
+
 
 P = "Lsu/happ/proxyutility/plus/JsonPainter;"
 G = "Lsu/happ/proxyutility/plus/JsonGradient;"
@@ -484,6 +495,83 @@ s += f"""
     :catch
     move-exception v0
     return-object p2
+.end method
+
+.method public static styleControls(Landroid/app/Activity;)V
+    .locals 6
+    :try_start
+    invoke-static {{p0}}, {T}->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+    move-result-object v0
+    const-string v1, "json"
+    const-string v2, ""
+    invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    new-instance v1, Lorg/json/JSONObject;
+    invoke-direct {{v1, v0}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
+    const-string v2, "settingsControlsTintColor"
+    invoke-static {{v1, v2}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+    move-result-object v1
+    if-eqz v1, :end
+    invoke-virtual {{v1}}, Ljava/lang/Long;->longValue()J
+    move-result-wide v1
+    const/16 v3, 0x20
+    ushr-long/2addr v1, v3
+    long-to-int v1, v1
+    invoke-static {{v1}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+    move-result-object v1
+    invoke-virtual {{p0}}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+    move-result-object v2
+    invoke-virtual {{v2}}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+    move-result-object v2
+    invoke-static {{v2, v1}}, {T}->walkControls(Landroid/view/View;Landroid/content/res/ColorStateList;)V
+    :try_end
+    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :fail
+    :end
+    return-void
+    :fail
+    move-exception v0
+    return-void
+.end method
+
+.method private static walkControls(Landroid/view/View;Landroid/content/res/ColorStateList;)V
+    .locals 4
+    if-eqz p0, :end
+    instance-of v0, p0, Landroidx/appcompat/widget/SwitchCompat;
+    if-eqz v0, :compound
+    move-object v1, p0
+    check-cast v1, Landroidx/appcompat/widget/SwitchCompat;
+    invoke-virtual {{v1, p1}}, Landroidx/appcompat/widget/SwitchCompat;->setThumbTintList(Landroid/content/res/ColorStateList;)V
+    invoke-virtual {{v1, p1}}, Landroidx/appcompat/widget/SwitchCompat;->setTrackTintList(Landroid/content/res/ColorStateList;)V
+    :compound
+    instance-of v0, p0, Landroid/widget/CompoundButton;
+    if-eqz v0, :seek
+    move-object v1, p0
+    check-cast v1, Landroid/widget/CompoundButton;
+    invoke-virtual {{v1, p1}}, Landroid/widget/CompoundButton;->setButtonTintList(Landroid/content/res/ColorStateList;)V
+    :seek
+    instance-of v0, p0, Landroid/widget/SeekBar;
+    if-eqz v0, :children
+    move-object v1, p0
+    check-cast v1, Landroid/widget/SeekBar;
+    invoke-virtual {{v1, p1}}, Landroid/widget/ProgressBar;->setProgressTintList(Landroid/content/res/ColorStateList;)V
+    invoke-virtual {{v1, p1}}, Landroid/widget/ProgressBar;->setThumbTintList(Landroid/content/res/ColorStateList;)V
+    :children
+    instance-of v0, p0, Landroid/view/ViewGroup;
+    if-eqz v0, :end
+    move-object v0, p0
+    check-cast v0, Landroid/view/ViewGroup;
+    invoke-virtual {{v0}}, Landroid/view/ViewGroup;->getChildCount()I
+    move-result v1
+    const/4 v2, 0x0
+    :loop
+    if-ge v2, v1, :end
+    invoke-virtual {{v0, v2}}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+    move-result-object v3
+    invoke-static {{v3, p1}}, {T}->walkControls(Landroid/view/View;Landroid/content/res/ColorStateList;)V
+    add-int/lit8 v2, v2, 0x1
+    goto :loop
+    :end
+    return-void
 .end method
 
 .method public static styleMain(Landroid/app/Activity;)V
