@@ -54,6 +54,21 @@ jobs:
           echo "=== JSON field string constants ==="
           grep -RIlE --include='*.smali' 'backgroundGradientRotationAngle|backgroundColors|elipseColors|backgroundImageType' decoded/smali* | head -n 200 || true
 
+      - name: Print clipboard import implementation
+        if: always()
+        run: |
+          echo "=== MainActivity clipboard empty / parser route ==="
+          sed -n '1880,2025p' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java || true
+          echo "=== MainActivity clipboard UI route ==="
+          sed -n '2640,2720p' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java || true
+          echo "=== MainActivity JSON export and import actions ==="
+          sed -n '3160,3265p' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java || true
+          sed -n '3340,3450p' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java || true
+          echo "=== Smali classes mentioning JSON export/import clipboard ==="
+          grep -RIlE --include='*.smali' 'export_json_clipboard|dialog_subscription_update_msg_parsing_error_empty_clipboard|main_show_clipboard|btn_clipboard' decoded/smali* | head -n 100 || true
+          echo "=== JSON parser / config detection candidates ==="
+          grep -RInE --include='*.java' 'JsonParser|JSONObject|JsonObject|fromJson|parse.*json|JSON.*parse|ClipboardManager|ClipData' jadx-out/sources/su/happ/proxyutility | head -n 500 || true
+
       - name: Pack all smali
         run: |
           cd decoded
