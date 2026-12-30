@@ -369,6 +369,21 @@ s = main.read_text()
 s, n = re.subn(r"    invoke-virtual \{([vp]\d+), [vp]\d+\}, Landroidx/appcompat/app/AppCompatActivity;->setContentView\(Landroid/view/View;\)V\n",
     lambda m: m[0] + f"\n    invoke-static {{{m[1]}}}, {T}->styleMain(Landroid/app/Activity;)V\n", s)
 assert n == 1, n
+# Respect the JSON buttonImageType instead of always using the system light/dark asset.
+a = s.index(".method public final d0(Z)V")
+b = s.index(".end method", a)
+power_method = s[a:b]
+power_method, n = re.subn(
+    r"(:goto_1\\n)\\s*iget p1, v2, Landroid/util/TypedValue;->resourceId:I",
+    lambda m: m[1] + f"""    invoke-static {{p0, p1}}, {T}->powerDrawable(Landroid/app/Activity;Z)I
+    move-result v6
+    if-eqz v6, :keep_theme_power
+    iput v6, v2, Landroid/util/TypedValue;->resourceId:I
+    :keep_theme_power
+    iget p1, v2, Landroid/util/TypedValue;->resourceId:I""",
+    power_method)
+assert n == 1, "power image selector hook"
+s = s[:a] + power_method + s[b:]
 main.write_text(s)
 
 
@@ -379,6 +394,58 @@ s = f.read_text()
 for name in ("color(", "parse("):
     s = s.replace(".method private static " + name, ".method public static " + name)
 s += f"""
+.method public static powerDrawable(Landroid/app/Activity;Z)I
+    .locals 6
+    :try_start
+    invoke-static {{p0}}, {T}->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+    move-result-object v0
+    const-string v1, "json"
+    const-string v2, ""
+    invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    new-instance v1, Lorg/json/JSONObject;
+    invoke-direct {{v1, v0}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
+    const-string v2, "buttonImageType"
+    const-string v3, "system"
+    invoke-virtual {{v1, v2, v3}}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    const-string v2, "ic_power_on"
+    if-nez p1, :name_ready
+    const-string v2, "ic_power_off"
+    :name_ready
+    const-string v3, "light"
+    invoke-virtual {{v1, v3}}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+    move-result v3
+    if-eqz v3, :dark
+    goto :resolve
+    :dark
+    const-string v3, "dark"
+    invoke-virtual {{v1, v3}}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+    move-result v3
+    if-eqz v3, :none
+    const-string v3, "_night"
+    invoke-virtual {{v2, v3}}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v2
+    :resolve
+    invoke-virtual {{p0}}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+    move-result-object v3
+    const-string v4, "drawable"
+    invoke-virtual {{p0}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    move-result-object v5
+    invoke-virtual {{v3, v2, v4, v5}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    :try_end
+    return v0
+    :none
+    const/4 v0, 0x0
+    return v0
+    :catch
+    move-exception v0
+    const/4 v0, 0x0
+    return v0
+    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :catch
+.end method
+
 .method public static styleMain(Landroid/app/Activity;)V
     .locals 2
     new-instance v0, {P}
