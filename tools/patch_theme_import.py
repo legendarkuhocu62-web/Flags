@@ -14,20 +14,19 @@ method_end = src.find(".end method", method_start)
 method = src[method_start:method_end]
 needle = """    invoke-static {p0}, Lx89;->g(Landroid/content/Context;)Ljava/lang/String;
 
-    .line 4"""
+    .line 4
+    .line 5
+    .line 6
+    move-result-object v0"""
 assert method.count(needle) == 1, "Clipboard read point in MainActivity.N changed"
-hook = """    invoke-static {p0}, Lx89;->g(Landroid/content/Context;)Ljava/lang/String;
+hook = needle + """
 
-    # This is the actual Clipboard button path: intercept the raw clipboard text here.
-    move-result-object v0
+    # Intercept raw clipboard text before the normal config parser.
     invoke-static {p0, v0}, Lsu/happ/proxyutility/plus/JsonThemeImport;->tryImport(Landroid/app/Activity;Ljava/lang/String;)Z
     move-result v1
     if-eqz v1, :theme_import_continue
     return-void
-    :theme_import_continue
-    move-object v0, v0
-
-    .line 4"""
+    :theme_import_continue"""
 method = method.replace(needle, hook, 1)
 src = src[:method_start] + method + src[method_end:]
 main.write_text(src)
