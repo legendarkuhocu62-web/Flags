@@ -1045,7 +1045,7 @@ W = "Lsu/happ/proxyutility/plus/JsonPower;"
 # Server adapter supplies the exact selected/unselected drawable resource.
 wg = one("wg7")
 ws = wg.read_text()
-ws, wn = re.subn(r"invoke-virtual \\{([vp]\\d+), ([vp]\\d+)\\}, Landroid/view/View;->setBackgroundResource\\(I\\)V",
+ws, wn = re.subn(r"invoke-virtual \{([vp]\d+), ([vp]\d+)\}, Landroid/view/View;->setBackgroundResource\(I\)V",
                 lambda m: f"invoke-static {{{m[1]}, {m[2]}}}, {T}->rowBackground(Landroid/view/View;I)V", ws)
 assert wn >= 1, wn
 wg.write_text(ws)
