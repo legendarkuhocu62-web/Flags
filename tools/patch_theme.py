@@ -565,29 +565,29 @@ for i, (n, kind, key) in enumerate(RULES):
 # server card; the selected one shows the config_activated marker
 .method private row(Landroid/view/View;)V
     .locals 4
-    invoke-virtual {p1}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+    invoke-virtual {{p1}}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
     move-result-object v0
     const-string v1, "config_activated"
     const-string v2, "id"
     iget-object v3, p0, {P}->activity:Landroid/app/Activity;
-    invoke-virtual {v3}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    invoke-virtual {{v3}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
     move-result-object v3
-    invoke-virtual {v0, v1, v2, v3}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    invoke-virtual {{v0, v1, v2, v3}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v1
     const-string v0, "serverRowBackgroundColor"
     invoke-virtual {p1, v1}, Landroid/view/View;->findViewById(I)Landroid/view/View;
     move-result-object v1
     if-eqz v1, :paint
-    invoke-virtual {v1}, Landroid/view/View;->getVisibility()I
+    invoke-virtual {{v1}}, Landroid/view/View;->getVisibility()I
     move-result v1
     if-nez v1, :paint
     const-string v0, "selectedServerRowColor"
     :paint
     iget-object v1, p0, {P}->json:Lorg/json/JSONObject;
-    invoke-static {v1, v0}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+    invoke-static {{v1, v0}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
     move-result-object v1
     if-eqz v1, :end
-    invoke-virtual {v1}, Ljava/lang/Long;->longValue()J
+    invoke-virtual {{v1}}, Ljava/lang/Long;->longValue()J
     move-result-wide v1
     const/16 v3, 0x20
     ushr-long/2addr v1, v3
@@ -601,18 +601,18 @@ for i, (n, kind, key) in enumerate(RULES):
 .method private put(Landroid/view/View;Ljava/lang/String;I)V
     .locals 3
     iget-object v0, p0, {P}->json:Lorg/json/JSONObject;
-    invoke-static {v0, p2}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+    invoke-static {{v0, p2}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
     move-result-object v0
     if-eqz v0, :end
-    invoke-virtual {v0}, Ljava/lang/Long;->longValue()J
+    invoke-virtual {{v0}}, Ljava/lang/Long;->longValue()J
     move-result-wide v0
     const/16 v2, 0x20
     ushr-long/2addr v0, v2
     long-to-int v0, v0
-    invoke-static {v0}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+    invoke-static {{v0}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
     move-result-object v1
     if-nez p3, :not_bg
-    invoke-virtual {p1}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;
+    invoke-virtual {{p1}}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;
     move-result-object v2
     if-nez v2, :tint
     invoke-virtual {p1, v0}, Landroid/view/View;->setBackgroundColor(I)V
@@ -653,7 +653,7 @@ for i, (n, kind, key) in enumerate(RULES):
     instance-of v2, v0, Landroid/widget/ImageView;
     if-eqz v2, :end
     check-cast v0, Landroid/widget/ImageView;
-    invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setImageTintList(Landroid/content/res/ColorStateList;)V
+    invoke-virtual {{v0, v1}}, Landroid/widget/ImageView;->setImageTintList(Landroid/content/res/ColorStateList;)V
     :end
     return-void
 
