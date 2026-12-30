@@ -137,6 +137,22 @@ jobs:
           echo "=== Parser class candidates ==="
           grep -RIlE --include='*.smali' 'dialog_subscription_update_msg_parsing_error_empty_clipboard|dialog_subscription_update_msg_parsing_error|btn_clipboard' decoded/smali* | head -n 100 || true
 
+
+      - name: Trace MainViewModel import entry and Android theme resources
+        if: always()
+        run: |
+          echo "=== MainViewModel source ==="
+          find jadx-out/sources -type f -name 'MainViewModel.java' -print -exec grep -n -B 12 -A 45 -E ' U\(|parse|clipboard|import|subscription|config' {} \; | head -n 1400 || true
+          echo "=== MainViewModel U method Smali ==="
+          find decoded/smali* -type f -name '*MainViewModel*.smali' -print -exec grep -n -B 12 -A 65 -E '^\.method .* U\(' {} \; | head -n 1200 || true
+          echo "=== Parser result/error class usages ==="
+          grep -RInE --include='*.java' 'new (qf3|sf3|wf3|tf3|uf3|rf3|vf3)|qf3\(|uf3\(|rf3\(' jadx-out/sources | head -n 600 || true
+          echo "=== Theme and color infrastructure ==="
+          grep -RInE --include='*.java' 'setBackgroundTintList|setBackgroundColor|setTextColor|ColorStateList|GradientDrawable|backgroundTint|colorPrimary|colorSecondary|ThemeOverlay|dynamicColor|darkTheme' jadx-out/sources/su/happ/proxyutility | head -n 1200 || true
+          echo "=== Resource palette declarations ==="
+          find decoded/res/values* -maxdepth 1 -type f \( -name 'colors.xml' -o -name 'themes.xml' -o -name 'styles.xml' \) -print
+          grep -RInE 'name="(color|.*background|.*surface|.*primary|.*secondary)' decoded/res/values*/colors.xml decoded/res/values*/themes.xml decoded/res/values*/styles.xml 2>/dev/null | head -n 800 || true
+
       - name: Pack all smali
         run: |
           cd decoded
