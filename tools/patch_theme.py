@@ -863,15 +863,13 @@ for i, (n, kind, key) in enumerate(RULES):
     invoke-static {{v5}}, {G}->argb(Ljava/lang/String;)I
     move-result v5
     const v6, 0xffffff
-    and-int/2addr v5, v6
+    and-int v7, v5, v6
     const/4 v6, 0x2
     new-array v6, v6, [I
-    const/high16 v7, 0x30000000
-    or-int/2addr v7, v5
     const/4 v8, 0x0
-    aput v7, v6, v8
-    const/4 v8, 0x1
     aput v5, v6, v8
+    const/4 v8, 0x1
+    aput v7, v6, v8
     new-instance v7, Landroid/graphics/drawable/GradientDrawable;
     invoke-direct {{v7}}, Landroid/graphics/drawable/GradientDrawable;-><init>()V
     invoke-virtual {{v7, v6}}, Landroid/graphics/drawable/GradientDrawable;->setColors([I)V
