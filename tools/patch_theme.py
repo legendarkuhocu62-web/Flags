@@ -409,7 +409,7 @@ if not IMPORT_ONLY:
     rule("toolbar_main_settings toolbar_main_add btn_stories btn_invalid_time btn_notification_disabled btn_jobs", 2, "topBarButtonsColor")
     rule("toolbar_main_dev_mode", 1, "topBarButtonsColor")
     rule("json_power_symbol", 2, "powerIconColor")
-    rule("btn_power_circle", 3, "buttonColor")
+    rule("btn_power", 3, "buttonColor")
     rule("btn_power_disconnect", 1, "buttonTextColor")
     rule("btn_power_connected_time", 1, "buttonTimerColor")
     rule("btn_ai_helper btn_clipboard btn_qr_code", 0, "buttonColor")
@@ -561,44 +561,56 @@ if not IMPORT_ONLY:
     """ + body + f"""    return-void
     .end method
     
-    # server card; the selected one shows the config_activated marker
+    # The visible server tile is cl_config, not the transparent config_card wrapper.
+    # Tint the actual selectable background so its native ripple remains available.
     .method private row(Landroid/view/View;)V
-        .locals 4
-        invoke-virtual {{p1}}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+        .locals 5
+        invoke-virtual {p1}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
         move-result-object v0
-        const-string v1, "config_activated"
+        const-string v1, "cl_config"
         const-string v2, "id"
-        iget-object v3, p0, {P}->activity:Landroid/app/Activity;
-        invoke-virtual {{v3}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+        iget-object v3, p0, ${P}->activity:Landroid/app/Activity;
+        invoke-virtual {v3}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
         move-result-object v3
-        invoke-virtual {{v0, v1, v2, v3}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+        invoke-virtual {v0, v1, v2, v3}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
         move-result v1
+        invoke-virtual {p1, v1}, Landroid/view/View;->findViewById(I)Landroid/view/View;
+        move-result-object v4
+        if-eqz v4, :end
         const-string v0, "serverRowBackgroundColor"
-        invoke-virtual {{p1, v1}}, Landroid/view/View;->findViewById(I)Landroid/view/View;
+        const-string v1, "config_activated"
+        invoke-virtual {v0}, Ljava/lang/String;->length()I
+        move-result v2
+        # Determine selected state from the real marker on the inner card.
+        invoke-virtual {p1}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+        move-result-object v1
+        const-string v2, "config_activated"
+        const-string v3, "id"
+        iget-object v0, p0, ${P}->activity:Landroid/app/Activity;
+        invoke-virtual {v0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+        move-result-object v0
+        invoke-virtual {v1, v2, v3, v0}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+        move-result v1
+        invoke-virtual {p1, v1}, Landroid/view/View;->findViewById(I)Landroid/view/View;
         move-result-object v1
         if-eqz v1, :paint
-        invoke-virtual {{v1}}, Landroid/view/View;->getVisibility()I
+        invoke-virtual {v1}, Landroid/view/View;->getVisibility()I
         move-result v1
         if-nez v1, :paint
         const-string v0, "selectedServerRowColor"
         :paint
-        iget-object v1, p0, {P}->json:Lorg/json/JSONObject;
-        invoke-static {{v1, v0}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+        iget-object v1, p0, ${P}->json:Lorg/json/JSONObject;
+        invoke-static {v1, v0}, ${T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
         move-result-object v1
         if-eqz v1, :end
-        invoke-virtual {{v1}}, Ljava/lang/Long;->longValue()J
+        invoke-virtual {v1}, Ljava/lang/Long;->longValue()J
         move-result-wide v1
         const/16 v3, 0x20
         ushr-long/2addr v1, v3
         long-to-int v1, v1
-        instance-of v3, p1, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;
-        if-eqz v3, :fallback
-        invoke-virtual {{p1, v1}}, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;->setBackgroundColor(I)V
-        goto :end
-        :fallback
-        invoke-static {{v1}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
-        move-result-object v2
-        invoke-virtual {{p1, v2}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
+        invoke-static {v1}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+        move-result-object v1
+        invoke-virtual {v4, v1}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
         :end
         return-void
     .end method
