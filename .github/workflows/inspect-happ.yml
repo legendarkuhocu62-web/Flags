@@ -44,6 +44,16 @@ jobs:
           mkdir -p jadx-out
           ./jadx/bin/jadx -d jadx-out Happ.apk || echo "JADX reported decompilation errors; keeping partial output."
 
+      - name: Inspect theme and clipboard implementation
+        if: always()
+        run: |
+          echo "=== Decompiled source hits: theme fields and theme models ==="
+          grep -RInE --include='*.java' 'backgroundGradientRotationAngle|backgroundGradientColorIntensity|backgroundColors|serverRowBackgroundColor|buttonTextColor|elipseColors|backgroundImageType|Theme|theme|clipboard|ClipData|ClipboardManager|paste' jadx-out/sources | head -n 1200 || true
+          echo "=== Smali hits: theme fields and import routes ==="
+          grep -RInE --include='*.smali' 'backgroundGradientRotationAngle|backgroundGradientColorIntensity|backgroundColors|serverRowBackgroundColor|buttonTextColor|elipseColors|backgroundImageType|ClipboardManager|ClipData|clipboard|paste|theme' decoded/smali* | head -n 1600 || true
+          echo "=== JSON field string constants ==="
+          grep -RIlE --include='*.smali' 'backgroundGradientRotationAngle|backgroundColors|elipseColors|backgroundImageType' decoded/smali* | head -n 200 || true
+
       - name: Pack all smali
         run: |
           cd decoded
