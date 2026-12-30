@@ -19,19 +19,7 @@ def move_to_classes3(path):
     dest.parent.mkdir(parents=True, exist_ok=True)
     path.rename(dest)
 
-# 1. "Paste from clipboard": theme JSON is handled here, everything else goes on as before
-main = one("su/happ/proxyutility/feature/main/MainActivity")
-s = main.read_text()
-s, n = re.subn(r"(\.method public final N\(\)V\n    \.locals )(\d+)(\n)", lambda m: m[1] + str(max(int(m[2]), 1)) + m[3] +
-    f"""    invoke-static {{p0}}, {T}->tryImport(Landroid/app/Activity;)Z
-    move-result v0
-    if-eqz v0, :happ_not_theme
-    return-void
-    :happ_not_theme
-""", s)
-assert n == 1
-main.write_text(s)
-
+# Clipboard interception intentionally disabled: preserve Happ's native paste path.
 IMPORT_ONLY = os.environ.get("HAPP_THEME_IMPORT_ONLY") == "1"
 
 if not IMPORT_ONLY:
