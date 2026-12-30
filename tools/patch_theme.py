@@ -373,6 +373,7 @@ if not IMPORT_ONLY:
 
 if not IMPORT_ONLY:
     # 3. The main screen is XML Views (activity_main), Compose colors never reach it
+    main = one("su/happ/proxyutility/feature/main/MainActivity")
     s = main.read_text()
     s, n = re.subn(r"    invoke-virtual \{([vp]\d+), [vp]\d+\}, Landroidx/appcompat/app/AppCompatActivity;->setContentView\(Landroid/view/View;\)V\n",
         lambda m: m[0] + f"\n    invoke-static {{{m[1]}}}, {T}->styleMain(Landroid/app/Activity;)V\n", s)
