@@ -382,8 +382,13 @@ jobs:
           echo "=== RoundableLayout API and color methods ==="
           grep -RIn -B 8 -A 18 --include='*.smali' 'RoundableLayout;->\|Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;' decoded/smali* | head -n 1000 || true
           echo "=== Clipboard base fragment x20 source and Smali ==="
-          find jadx-out/sources decoded/smali* -type f \( -name 'x20.java' -o -name 'x20.smali' \) -print -exec sed -n '1,520p' {} \\; || true
-          find decoded/smali* -type f -name 'x20.smali' -print -exec cp --parents {} theme-runtime/ \\;
+          while IFS= read -r f; do
+            echo "=== $f ==="
+            sed -n '1,520p' "$f"
+          done < <(find jadx-out/sources decoded/smali* -type f -name 'x20.java' -o -name 'x20.smali' -print) || true
+          while IFS= read -r f; do
+            cp --parents "$f" theme-runtime/
+          done < <(find decoded/smali* -type f -name 'x20.smali' -print)
           echo "=== Clipboard fragment callback N declarations and callers ==="
           grep -RIn -B 14 -A 90 --include='*.smali' -e 'N(ZZ)V' decoded/smali* | head -n 2600 || true
           grep -RIn -B 14 -A 90 --include='*.java' -E '\\.N\([^;]*false|\.N\([^;]*true' jadx-out/sources | head -n 2200 || true
