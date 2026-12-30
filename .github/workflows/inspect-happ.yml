@@ -71,6 +71,57 @@ jobs:
           } > compose-inspection/focused-profile-candidates.txt
           sed -n '1,500p' compose-inspection/focused-profile-candidates.txt
 
+      - name: Extract actual Smali for JSON profile editor
+        if: always()
+        run: |
+          mkdir -p compose-inspection/smali-candidates
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, shutil
+          roots = [p for p in Path("decoded").glob("smali*") if p.is_dir()]
+          needles = ("ServerCustomConfigActivity", "Loh7;", "Lkh7;")
+          found = set()
+          for root in roots:
+              for path in root.rglob("*.smali"):
+                  try:
+                      data = path.read_text(errors="ignore")
+                  except Exception:
+                      continue
+                  if any(n in data for n in needles):
+                      found.add(path)
+          out = Path("compose-inspection/smali-candidates")
+          index = []
+          for path in sorted(found):
+              rel = path.relative_to("decoded")
+              dest = out / rel
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(path, dest)
+              index.append(f"{path}\t{len(path.read_text(errors='ignore').splitlines())} lines")
+          (out / "INDEX.txt").write_text("\n".join(index) + "\n")
+          print("=== Exact Smali candidate classes ===")
+          print("\n".join(index) if index else "No exact class-name matches; falling back to Compose/Intent references.")
+          # Also capture classes that declare the reported obfuscated owners, even if only
+          # their class descriptor is present and not referenced by another class.
+          for root in roots:
+              for path in root.rglob("*.smali"):
+                  try:
+                      data = path.read_text(errors="ignore")
+                  except Exception:
+                      continue
+                  if re.search(r"^\\.class .*L(?:oh7|kh7);", data, re.M):
+                      if path not in found:
+                          rel = path.relative_to("decoded")
+                          dest = out / rel
+                          dest.parent.mkdir(parents=True, exist_ok=True)
+                          shutil.copy2(path, dest)
+                          found.add(path)
+                          print(f"DECLARATION {path}")
+          PY
+          echo "=== Compose screen activity references ==="
+          grep -RInE 'ServerCustomConfigActivity|Loh7;|Lkh7;|guid' compose-inspection/smali-candidates | head -n 300 || true
+          echo "=== Candidate class inventory ==="
+          cat compose-inspection/smali-candidates/INDEX.txt
+
       - name: Upload Compose inspection report
         if: always()
         uses: actions/upload-artifact@v4
