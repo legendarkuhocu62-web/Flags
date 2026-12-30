@@ -338,7 +338,7 @@ jobs:
           grep -q 'su.happ.proxyutility.plus' decoded/AndroidManifest.xml
           grep -q 'openFlagPicker' decoded/smali_classes2/su/happ/proxyutility/ui/ServerActivity.smali
           echo '=== Generated JsonPainter Smali around parser error ==='
-          nl -ba decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali | sed -n '450,565p'
+          if [ -f decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali ]; then nl -ba decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali | sed -n '450,565p'; else echo 'JsonPainter is intentionally absent in import-only diagnostic build'; fi
           mkdir -p diagnostics
           cp decoded/res/menu/action_server.xml diagnostics/
           cp decoded/res/layout/menu_item_save.xml diagnostics/
