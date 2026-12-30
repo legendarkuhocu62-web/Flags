@@ -554,7 +554,7 @@ s += f"""
     move-object v1, p0
     check-cast v1, Landroid/widget/SeekBar;
     invoke-virtual {{v1, p1}}, Landroid/widget/ProgressBar;->setProgressTintList(Landroid/content/res/ColorStateList;)V
-    invoke-virtual {{v1, p1}}, Landroid/widget/SeekBar;->setThumbTintList(Landroid/content/res/ColorStateList;)V
+    invoke-virtual {{v1, p1}}, Landroid/widget/AbsSeekBar;->setThumbTintList(Landroid/content/res/ColorStateList;)V
     :children
     instance-of v0, p0, Landroid/view/ViewGroup;
     if-eqz v0, :end
