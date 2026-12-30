@@ -337,8 +337,7 @@ jobs:
           cp -a decoded/res/layout diagnostics/layouts
           cp -a decoded/res/drawable diagnostics/drawables 2>/dev/null || true
           cp -a decoded/res/drawable-nodpi diagnostics/drawable-nodpi 2>/dev/null || true
-          find decoded/smali* -path '*/su/happ/proxyutility/feature/main/MainActivity.smali' -exec cp {} diagnostics/ \\
-            -quit
+          find decoded/smali* -path '*/su/happ/proxyutility/feature/main/MainActivity.smali' -print -quit | while IFS= read -r f; do cp "$f" diagnostics/; done
 
       - name: Capture theme runtime targets
         if: always()
