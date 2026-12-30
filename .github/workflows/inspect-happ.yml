@@ -358,6 +358,14 @@ jobs:
           grep -RIl --include='*.xml' 'config_card\|btn_power\|config_activated' decoded/res/layout decoded/res/drawable* 2>/dev/null | while read f; do cp --parents "$f" theme-runtime/resources/; done
           echo "=== Main screen IDs and backgrounds ==="
           grep -RIn --include='*.xml' 'config_card\|btn_power\|config_activated\|config_name\|config_description' decoded/res/layout decoded/res/drawable* 2>/dev/null | head -n 1200 || true
+          echo "=== Full server-row binding around config_activated ==="
+          grep -RIn -B 30 -A 100 --include='*.smali' 'sget .*config_activated' decoded/smali* | head -n 1800 || true
+          echo "=== Exact server card drawable XML ==="
+          for f in decoded/res/drawable/bg_server_config.xml decoded/res/drawable/bg_server_config_selected.xml decoded/res/drawable/bg_selected_server.xml; do
+            [ -f "$f" ] || continue
+            echo "=== $f ==="
+            cat "$f"
+          done
           echo "=== Server-row selection binding references ==="
           grep -RIn -B 14 -A 24 --include='*.smali' 'config_activated' decoded/smali* | head -n 1200 || true
           echo "=== Server row drawable definitions ==="
