@@ -332,6 +332,8 @@ jobs:
           grep -q 'json_power_symbol' decoded/res/layout/activity_main.xml
           grep -q 'setBackgroundColor(I)V' decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali
           grep -Fq 'PorterDuff$Mode;->MULTIPLY' decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali
+          echo '=== Generated JsonPainter Smali around parser error ==='
+          nl -ba decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali | sed -n '450,565p'
           mkdir -p diagnostics
           cp decoded/res/menu/action_server.xml diagnostics/
           cp decoded/res/layout/menu_item_save.xml diagnostics/
