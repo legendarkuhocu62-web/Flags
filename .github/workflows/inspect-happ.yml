@@ -484,11 +484,11 @@ jobs:
           echo "=== Actual JSON classifier b23 source ==="
           sed -n '1,380p' jadx-out/sources/defpackage/b23.java || true
           echo "=== b23 Smali and callers ==="
-          find decoded/smali* -type f -name 'b23.smali' -print -exec sed -n '1,520p' {} \\;
+          find decoded/smali* -type f -name 'b23.smali' -print -exec sed -n '1,520p' {} \\; || true
           grep -RIn -B 14 -A 30 --include='*.smali' 'Lb23;->' decoded/smali* | head -n 1800 || true
           echo "=== JSON parser entrypoint class sources ==="
           for c in gl8 ali fh7 eh7 ch7 ah7; do
-            find jadx-out/sources decoded/smali* -type f -name "$c.java" -o -name "$c.smali" | while read f; do
+            find jadx-out/sources decoded/smali* -type f \( -name "$c.java" -o -name "$c.smali" \) -print | while read f; do
               echo "=== $f ==="; sed -n '1,520p' "$f"
             done
           done
