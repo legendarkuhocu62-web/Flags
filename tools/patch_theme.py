@@ -426,6 +426,8 @@ if not IMPORT_ONLY:
     rule("config_name", 1, "serverRowTitleTextColor")
     rule("config_description tv_config_affiliation_info", 1, "serverRowSubTitleTextColor")
     rule("config_edit", 2, "serverRowChevronColor")
+    # Subtle separators and selected marker: subtitle color at 0x26 alpha.
+    rule("divider_top divider_middle divider_bottom config_activated", 4, "serverRowSubTitleTextColor")
     
     body = ""
     for i, (n, kind, key) in enumerate(RULES):
@@ -588,6 +590,17 @@ if not IMPORT_ONLY:
         invoke-virtual {{p1, v1}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
         return-void
         :not_bg
+        const/4 v2, 0x4
+        if-ne p3, v2, :not_alpha_bg
+        const v2, 0x00ffffff
+        and-int/2addr v0, v2
+        const v2, 0x26000000
+        or-int/2addr v0, v2
+        invoke-static {v0}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+        move-result-object v1
+        invoke-virtual {p1, v1}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
+        return-void
+        :not_alpha_bg
         const/4 v2, 0x1
         if-ne p3, v2, :icon
         instance-of v2, p1, Landroid/widget/TextView;
