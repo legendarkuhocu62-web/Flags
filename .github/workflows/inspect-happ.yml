@@ -79,7 +79,7 @@ jobs:
           from pathlib import Path
           import re, shutil
           roots = [p for p in Path("decoded").glob("smali*") if p.is_dir()]
-          targets = ("ServerCustomConfigActivity", "oh7", "kh7", "gm1", "u38")
+          targets = ("ServerCustomConfigActivity", "oh7", "kh7", "gm1", "u38", "n33", "g98", "en8")
           # Copy target classes and all synthetic/inner classes whose descriptors
           # share the same owner prefix (for example Lgm1$1;).
           found = set()
