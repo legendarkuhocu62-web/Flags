@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "colorFormat": "#RRGGBB or #RRGGBBAA (iOS RGBA order)",
+  "fields": {
+    "backgroundGradientRotationAngle": {"type":"number","group":"background","target":"main screen gradient direction","default":0},
+    "backgroundGradientColorIntensity": {"type":"number","group":"background","target":"gradient color intensity","default":1},
+    "backgroundColors": {"type":"color[]","group":"background","target":"main screen gradient stops","minItems":2},
+    "serverRowBackgroundColor": {"type":"color","group":"servers","target":"unselected server card surface"},
+    "selectedServerRowColor": {"type":"color","group":"servers","target":"selected server card surface"},
+    "serverRowTitleTextColor": {"type":"color","group":"servers","target":"server title text"},
+    "serverRowSubTitleTextColor": {"type":"color","group":"servers","target":"server subtitle text"},
+    "serverRowChevronColor": {"type":"color","group":"servers","target":"server row chevron"},
+    "buttonColor": {"type":"color","group":"connection","target":"connection button surface"},
+    "buttonTextColor": {"type":"color","group":"connection","target":"connection button label"},
+    "powerIconColor": {"type":"color","group":"connection","target":"power glyph only"},
+    "buttonTimerColor": {"type":"color","group":"connection","target":"connection timer text"},
+    "topBarButtonsColor": {"type":"color","group":"toolbar","target":"top bar action icons"},
+    "supportIconColor": {"type":"color","group":"icons","target":"support icon"},
+    "profileWebPageIconColor": {"type":"color","group":"icons","target":"profile web page icon"},
+    "subHeaderButtonColor": {"type":"color","group":"subscription","target":"subscription header action icons"},
+    "settingsControlsTintColor": {"type":"color","group":"settings","target":"switches, checkboxes and seek controls"},
+    "subscriptionInfoBackgroundColor": {"type":"color","group":"subscription","target":"subscription information surface"},
+    "subscriptionTrafficBackgroundColor": {"type":"color","group":"subscription","target":"subscription traffic surface"},
+    "subscriptionInfoTextColor": {"type":"color","group":"subscription","target":"subscription information text"},
+    "disclosureHeaderTextColor": {"type":"color","group":"subscription","target":"subscription group heading"},
+    "disclosureSubHeaderTextColor": {"type":"color","group":"subscription","target":"subscription group description"},
+    "additionalOptionsButtonColor": {"type":"color","group":"subscription","target":"additional options icon"},
+    "subsHeaderColor": {"type":"color","group":"subscription","target":"subscription section header surface"},
+    "elipseColors": {"type":"color[]","group":"effects","target":"three background glow colors","minItems":3,"maxItems":3},
+    "backgroundImageType": {"type":"enum","values":["light","dark"],"group":"assets","target":"background artwork variant"},
+    "buttonImageType": {"type":"enum","values":["light","dark"],"group":"assets","target":"connection button artwork variant"}
+  }
+}
