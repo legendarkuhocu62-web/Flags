@@ -153,6 +153,28 @@ jobs:
           find decoded/res/values* -maxdepth 1 -type f \( -name 'colors.xml' -o -name 'themes.xml' -o -name 'styles.xml' \) -print
           grep -RInE 'name="(color|.*background|.*surface|.*primary|.*secondary)' decoded/res/values*/colors.xml decoded/res/values*/themes.xml decoded/res/values*/styles.xml 2>/dev/null | head -n 800 || true
 
+
+      - name: Pinpoint JSON import parser and Compose theme entrypoints
+        if: always()
+        run: |
+          echo "=== MainViewModel parser-related source locations ==="
+          grep -n -B 8 -A 28 -E 'xf3|qf3|sf3|wf3|tf3|uf3|rf3|vf3|parse.*[Jj][Ss][Oo][Nn]|[Jj][Ss][Oo][Nn].*parse|clipboard|Paste|paste' jadx-out/sources/su/happ/proxyutility/feature/main/MainViewModel.java | head -n 1800 || true
+          echo "=== MainViewModel all method signatures ==="
+          grep -nE '^    (public|private|protected).*(\(|\{)' jadx-out/sources/su/happ/proxyutility/feature/main/MainViewModel.java | head -n 500 || true
+          echo "=== MainActivity method K body ==="
+          sed -n '2000,2280p' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java || true
+          echo "=== MainActivity parser-related call sites ==="
+          grep -n -B 14 -A 24 -E 'G\(\)\.[A-Z]\(|new q61\(|new as4\(' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java | head -n 1600 || true
+          echo "=== Compose theme source and color definitions ==="
+          grep -RIlE --include='*.java' --include='*.kt' 'MaterialTheme|ColorScheme|darkColorScheme|lightColorScheme|HappTheme|ThemeColors|backgroundGradient' jadx-out/sources/su/happ/proxyutility | head -n 160 || true
+          echo "=== Theme related app resources ==="
+          find decoded/res/values* -maxdepth 1 -type f -print | sort | head -n 160
+          grep -RInE --include='*.xml' 'name="(colorPrimary|colorSecondary|colorSurface|colorBackground|.*background.*|.*surface.*|.*primary.*|.*secondary.*)"' decoded/res/values* | head -n 700 || true
+          echo "=== parser types and factory methods ==="
+          for c in qf3 sf3 wf3 tf3 uf3 rf3 vf3 xf3; do
+            grep -RInE --include='*.java' "(class|interface) ${c}\\b|new ${c}\\b|instanceof ${c}\\b" jadx-out/sources | head -n 80 || true
+          done
+
       - name: Pack all smali
         run: |
           cd decoded
