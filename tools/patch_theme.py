@@ -409,7 +409,7 @@ if not IMPORT_ONLY:
     rule("toolbar_main_settings toolbar_main_add btn_stories btn_invalid_time btn_notification_disabled btn_jobs", 2, "topBarButtonsColor")
     rule("toolbar_main_dev_mode", 1, "topBarButtonsColor")
     rule("json_power_symbol", 2, "powerIconColor")
-    rule("btn_power_circle", 2, "buttonColor")
+    rule("btn_power_circle", 3, "buttonColor")
     rule("btn_power_disconnect", 1, "buttonTextColor")
     rule("btn_power_connected_time", 1, "buttonTimerColor")
     rule("btn_ai_helper btn_clipboard btn_qr_code", 0, "buttonColor")
@@ -591,6 +591,11 @@ if not IMPORT_ONLY:
         const/16 v3, 0x20
         ushr-long/2addr v1, v3
         long-to-int v1, v1
+        instance-of v3, p1, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;
+        if-eqz v3, :fallback
+        invoke-virtual {{p1, v1}}, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;->setBackgroundColor(I)V
+        goto :end
+        :fallback
         invoke-static {{v1}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
         move-result-object v2
         invoke-virtual {{p1, v2}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
