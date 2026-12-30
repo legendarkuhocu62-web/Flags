@@ -928,6 +928,23 @@ W = "Lsu/happ/proxyutility/plus/JsonPower;"
 .method private filter(Landroid/graphics/drawable/Drawable;)Landroid/graphics/ColorFilter;
     .locals 13
     const/4 v0, 0x0
+    # The app wraps its on/off power images in a TransitionDrawable.
+    # Recolor both layers; bitmap layers retain separate face/icon colors,
+    # vector layers fall back to the requested powerIconColor.
+    instance-of v1, p1, Landroid/graphics/drawable/TransitionDrawable;
+    if-eqz v1, :bitmap
+    check-cast p1, Landroid/graphics/drawable/TransitionDrawable;
+    const/4 v1, 0x0
+    invoke-virtual {p1, v1}, Landroid/graphics/drawable/TransitionDrawable;->getDrawable(I)Landroid/graphics/drawable/Drawable;
+    move-result-object v2
+    invoke-direct {p0, v2}, Lsu/happ/proxyutility/plus/JsonPower;->applyLayer(Landroid/graphics/drawable/Drawable;)V
+    const/4 v1, 0x1
+    invoke-virtual {p1, v1}, Landroid/graphics/drawable/TransitionDrawable;->getDrawable(I)Landroid/graphics/drawable/Drawable;
+    move-result-object v2
+    invoke-direct {p0, v2}, Lsu/happ/proxyutility/plus/JsonPower;->applyLayer(Landroid/graphics/drawable/Drawable;)V
+    const/4 v0, 0x0
+    return-object v0
+    :bitmap
     instance-of v1, p1, Landroid/graphics/drawable/BitmapDrawable;
     if-eqz v1, :none
     check-cast p1, Landroid/graphics/drawable/BitmapDrawable;
@@ -1039,6 +1056,31 @@ W = "Lsu/happ/proxyutility/plus/JsonPower;"
     invoke-direct {{v0, v1}}, Landroid/graphics/ColorMatrixColorFilter;-><init>([F)V
     :none
     return-object v0
+.end method
+
+.method private applyLayer(Landroid/graphics/drawable/Drawable;)V
+    .locals 4
+    if-eqz p1, :end
+    invoke-direct {p0, p1}, Lsu/happ/proxyutility/plus/JsonPower;->filter(Landroid/graphics/drawable/Drawable;)Landroid/graphics/ColorFilter;
+    move-result-object v0
+    if-eqz v0, :fallback
+    invoke-virtual {p1, v0}, Landroid/graphics/drawable/Drawable;->setColorFilter(Landroid/graphics/ColorFilter;)V
+    return-void
+    :fallback
+    iget-object v0, p0, Lsu/happ/proxyutility/plus/JsonPower;->json:Lorg/json/JSONObject;
+    const-string v1, "powerIconColor"
+    invoke-static {v0, v1}, Lsu/happ/proxyutility/plus/JsonTheme;->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+    move-result-object v0
+    if-eqz v0, :end
+    invoke-virtual {v0}, Ljava/lang/Long;->longValue()J
+    move-result-wide v0
+    const/16 v2, 0x20
+    ushr-long/2addr v0, v2
+    long-to-int v0, v0
+    sget-object v1, Landroid/graphics/PorterDuff$Mode;->SRC_IN:Landroid/graphics/PorterDuff$Mode;
+    invoke-virtual {p1, v0, v1}, Landroid/graphics/drawable/Drawable;->setColorFilter(ILandroid/graphics/PorterDuff$Mode;)V
+    :end
+    return-void
 .end method
 """)
 
