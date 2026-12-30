@@ -407,7 +407,6 @@ if not IMPORT_ONLY:
         RULES.extend((n, kind, key) for n in names.split())
     rule("toolbar_main_settings toolbar_main_add btn_stories btn_invalid_time btn_notification_disabled btn_jobs", 2, "topBarButtonsColor")
     rule("toolbar_main_dev_mode", 1, "topBarButtonsColor")
-    rule("btn_power", 3, "buttonColor")
     rule("json_power_symbol", 2, "powerIconColor")
     rule("btn_power_circle", 2, "buttonColor")
     rule("btn_power_disconnect", 1, "buttonTextColor")
@@ -552,16 +551,6 @@ if not IMPORT_ONLY:
     .method private rules(Landroid/view/View;Ljava/lang/String;)V
         .locals 3
         move-object v0, p2
-        const-string v1, "root_layout"
-        invoke-virtual {{v0, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-        move-result v1
-        if-eqz v1, :not_root
-        invoke-virtual {{p1}}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;
-        move-result-object v1
-        if-eqz v1, :not_root
-        const/4 v1, 0x0
-        invoke-virtual {{p1, v1}}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
-        :not_root
         const-string v1, "config_card"
         invoke-virtual {{v0, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
         move-result v1
@@ -601,8 +590,9 @@ if not IMPORT_ONLY:
         const/16 v3, 0x20
         ushr-long/2addr v1, v3
         long-to-int v1, v1
-        check-cast p1, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;
-        invoke-virtual {{p1, v1}}, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;->setBackgroundColor(I)V
+        invoke-static {{v1}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+        move-result-object v2
+        invoke-virtual {{p1, v2}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
         :end
         return-void
     .end method
