@@ -20,6 +20,24 @@ replacement = """    iget-object p1, p1, Ljq3;->i0:Ljava/lang/Object;
     check-cast p1, Landroidx/appcompat/widget/AppCompatImageView;
     move-object v2, p1
     move v0, p0
+    # Match the rounded flag tile used by Happ: clip image content to a rounded outline.
+    new-instance v3, Landroid/graphics/drawable/GradientDrawable;
+    invoke-direct {v3}, Landroid/graphics/drawable/GradientDrawable;-><init>()V
+    const/4 p0, 0x0
+    invoke-virtual {v3, p0}, Landroid/graphics/drawable/GradientDrawable;->setColor(I)V
+    const/high16 p0, 0x40900000    # 4.5px radius, scaled below to density
+    invoke-virtual {v2}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+    move-result-object p1
+    invoke-virtual {p1}, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+    move-result-object p1
+    iget p1, p1, Landroid/util/DisplayMetrics;->density:F
+    mul-float/2addr p0, p1
+    invoke-virtual {v3, p0}, Landroid/graphics/drawable/GradientDrawable;->setCornerRadius(F)V
+    invoke-virtual {v2, v3}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+    const/4 p0, 0x1
+    invoke-virtual {v2, p0}, Landroid/view/View;->setClipToOutline(Z)V
+    sget-object p0, Landroid/widget/ImageView$ScaleType;->CENTER_CROP:Landroid/widget/ImageView$ScaleType;
+    invoke-virtual {v2, p0}, Landroid/widget/ImageView;->setScaleType(Landroid/widget/ImageView$ScaleType;)V
     invoke-virtual {v2}, Landroid/view/View;->getContext()Landroid/content/Context;
     move-result-object v3
     const-string p0, "happ_plus_flags"
