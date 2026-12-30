@@ -475,6 +475,9 @@ jobs:
           echo "=== MainActivity exact JSON rejection block (Java) ==="
           sed -n '2200,2290p' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java
           echo "=== MainActivity exact JSON rejection block (Smali) ==="
+          echo "=== Exact MainActivity Q method Smali ==="
+          f=$(find decoded/smali* -type f -path "*/su/happ/proxyutility/feature/main/MainActivity.smali" -print -quit)
+          if [ -n "$f" ]; then line=$(grep -n '^.method .* Q(Ljava/lang/String;ZLd91;)Ljava/lang/Object;' "$f" | head -n1 | cut -d: -f1); if [ -n "$line" ]; then end=$((line+260)); sed -n "${line},${end}p" "$f"; else echo "Q method signature not found"; grep -n '^.method .*Q' "$f" | head -n 40; fi; fi
           grep -n -B 35 -A 75 '"json"' decoded/smali*/su/happ/proxyutility/feature/main/MainActivity.smali 2>/dev/null | head -n 900
           echo "=== MainActivity JSON block method headers ==="
           grep -n -B 6 -A 6 '"json"' decoded/smali*/su/happ/proxyutility/feature/main/MainActivity.smali 2>/dev/null | head -n 900
