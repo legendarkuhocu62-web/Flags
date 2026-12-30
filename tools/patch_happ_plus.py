@@ -249,13 +249,13 @@ for smali_file in root.glob("smali*/**/*.smali"):
     lines = smali_file.read_text(errors="ignore").splitlines(keepends=True)
     changed = False
     for i, line in enumerate(lines):
-        match = re.search(r'const-string (v\\d+|p\\d+), "su\\.happ\\.proxyutility"', line)
+        match = re.search(r'const-string (v\d+|p\d+), "su\.happ\.proxyutility"', line)
         if not match:
             continue
         register = match.group(1)
         for j in range(i + 1, min(i + 22, len(lines))):
-            if re.search(r'->setPackage\\(Ljava/lang/String;\\)Landroid/content/Intent;', lines[j]):
-                if re.search(r'\\{[^}]*\\b' + re.escape(register) + r'\\}', lines[j]):
+            if "->setPackage(Ljava/lang/String;)Landroid/content/Intent;" in lines[j]:
+                if re.search(r'\{[^}]*\b' + re.escape(register) + r'\}', lines[j]):
                     lines[i] = line.replace('"su.happ.proxyutility"', '"su.happ.proxyutility.plus"')
                     changed = True
                 break
