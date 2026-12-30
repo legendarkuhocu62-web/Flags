@@ -7,24 +7,29 @@ main_candidates = list(root.glob("smali*/su/happ/proxyutility/feature/main/MainA
 assert len(main_candidates) == 1, main_candidates
 main = main_candidates[0]
 src = main.read_text()
-sig = ".method public final Q(Ljava/lang/String;ZLd91;)Ljava/lang/Object;"
-assert src.count(sig) == 1, "MainActivity.Q signature not found exactly once"
-needle = """    if-nez p3, :cond_6
+sig = ".method public final N()V"
+assert src.count(sig) == 1, "MainActivity.N clipboard handler not found exactly once"
+method_start = src.index(sig)
+method_end = src.find(".end method", method_start)
+method = src[method_start:method_end]
+needle = """    invoke-static {p0}, Lx89;->g(Landroid/content/Context;)Ljava/lang/String;
 
-    .line 61"""
-assert src.count(needle) == 1, "Q raw-text insertion point changed"
-hook = """    # Detect iOS Happ theme JSON before any native parser branch.
-    invoke-static {p0, p1}, Lsu/happ/proxyutility/plus/JsonThemeImport;->tryImport(Landroid/app/Activity;Ljava/lang/String;)Z
+    .line 4"""
+assert method.count(needle) == 1, "Clipboard read point in MainActivity.N changed"
+hook = """    invoke-static {p0}, Lx89;->g(Landroid/content/Context;)Ljava/lang/String;
+
+    # This is the actual Clipboard button path: intercept the raw clipboard text here.
+    move-result-object v0
+    invoke-static {p0, v0}, Lsu/happ/proxyutility/plus/JsonThemeImport;->tryImport(Landroid/app/Activity;Ljava/lang/String;)Z
     move-result v1
     if-eqz v1, :theme_import_continue
-    sget-object v1, Lx29;->a:Lx29;
-    return-object v1
+    return-void
     :theme_import_continue
+    move-object v0, v0
 
-    if-nez p3, :cond_6
-
-    .line 61"""
-src = src.replace(needle, hook, 1)
+    .line 4"""
+method = method.replace(needle, hook, 1)
+src = src[:method_start] + method + src[method_end:]
 main.write_text(src)
 
 out = root / "smali_classes3/su/happ/proxyutility/plus/JsonThemeImport.smali"
