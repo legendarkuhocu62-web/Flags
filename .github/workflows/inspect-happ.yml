@@ -471,6 +471,13 @@ jobs:
       - name: Trace ImportResult and JSON decoder call graph
         if: always()
         run: |
+          set +e
+          echo "=== MainActivity exact JSON rejection block (Java) ==="
+          sed -n '2200,2290p' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java
+          echo "=== MainActivity exact JSON rejection block (Smali) ==="
+          grep -n -B 35 -A 75 '"json"' decoded/smali*/su/happ/proxyutility/feature/main/MainActivity.smali 2>/dev/null | head -n 900
+          echo "=== MainActivity JSON block method headers ==="
+          grep -n -B 6 -A 6 '"json"' decoded/smali*/su/happ/proxyutility/feature/main/MainActivity.smali 2>/dev/null | head -n 900
           echo "=== ImportResult source and Smali ==="
           find jadx-out/sources decoded/smali* -type f \( -name 'ImportResult.java' -o -name 'ImportResult.smali' \) -print -exec sed -n '1,420p' {} \;
           echo "=== Every Java reference to ImportResult ==="
