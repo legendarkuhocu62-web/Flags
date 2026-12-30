@@ -42,21 +42,6 @@ body, n = re.subn(r"    return-object ([vp]\d+)\n",
 assert n == 2, n
 bc.write_text(s[:a] + body + s[b:])
 
-# The stock main-screen composable passes null as ev4.c's gradient argument
-# at both background call sites. Supply the imported gradient from preferences.
-s = bc.read_text()
-d_start = s.index(".method public static final d(Lsu/happ/proxyutility/feature/main/MainViewModel;")
-d_end = s.index(".end method", d_start) + len(".end method")
-d_body = s[d_start:d_end]
-calls = list(re.finditer(r"invoke-static/range .*Lev4;->c", d_body))
-assert len(calls) == 2, f"Expected 2 main background calls, got {len(calls)}"
-for match in reversed(calls):
-    pos = d_body.rfind("const/4 v2, 0x0", 0, match.start())
-    assert pos >= 0, "Could not locate null gradient argument"
-    end = pos + len("const/4 v2, 0x0")
-    d_body = d_body[:end] + f"\n    invoke-static {{}}, {T}->backgroundGradient()Lgi4;\n    move-result-object v2" + d_body[end:]
-bc.write_text(s[:d_start] + d_body + s[d_end:])
-
 def color(key, target, field):
     return f"""    const-string v1, "{key}"
     invoke-static {{v0, v1}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
@@ -331,36 +316,6 @@ plus.mkdir(parents=True, exist_ok=True)
     return-wide v0
 .end method
 
-.method public static backgroundGradient()Lgi4;
-    .locals 4
-    :try_start
-    invoke-static {{}}, {T}->context()Landroid/content/Context;
-    move-result-object v0
-    invoke-static {{v0}}, {T}->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
-    move-result-object v0
-    const-string v1, "json"
-    const-string v2, ""
-    invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v1
-    invoke-virtual {{v1}}, Ljava/lang/String;->length()I
-    move-result v0
-    if-eqz v0, :empty
-    new-instance v0, Lorg/json/JSONObject;
-    invoke-direct {{v0, v1}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
-    invoke-static {{v0}}, {T}->gradient(Lorg/json/JSONObject;)Lgi4;
-    move-result-object v0
-    return-object v0
-    :empty
-    const/4 v0, 0x0
-    return-object v0
-    :try_end
-    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :fail
-    :fail
-    move-exception v0
-    const/4 v0, 0x0
-    return-object v0
-.end method
-
 .method public static apply(Lcp;)V
     .locals 6
     :try_start
@@ -407,6 +362,203 @@ plus.mkdir(parents=True, exist_ok=True)
     return-void
 .end method
 """)
+
+
+# 3. The main screen is XML Views (activity_main), Compose colors never reach it
+s = main.read_text()
+s, n = re.subn(r"    invoke-virtual \{([vp]\d+), [vp]\d+\}, Landroidx/appcompat/app/AppCompatActivity;->setContentView\(Landroid/view/View;\)V\n",
+    lambda m: m[0] + f"\n    invoke-static {{{m[1]}}}, {T}->styleMain(Landroid/app/Activity;)V\n", s)
+assert n == 1, n
+main.write_text(s)
+
+f = plus / "JsonTheme.smali"
+s = f.read_text().replace(".super Ljava/lang/Object;\n", """.super Ljava/lang/Object;
+.implements Ljava/lang/Runnable;
+
+.field private final activity:Landroid/app/Activity;
+""", 1)
+s += f"""
+.method private constructor <init>(Landroid/app/Activity;)V
+    .locals 0
+    invoke-direct {{p0}}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, {T}->activity:Landroid/app/Activity;
+    return-void
+.end method
+
+# run after the activity has finished its own view setup
+.method public static styleMain(Landroid/app/Activity;)V
+    .locals 2
+    invoke-virtual {{p0}}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+    move-result-object v0
+    invoke-virtual {{v0}}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+    move-result-object v0
+    new-instance v1, {T}
+    invoke-direct {{v1, p0}}, {T}-><init>(Landroid/app/Activity;)V
+    invoke-virtual {{v0, v1}}, Landroid/view/View;->post(Ljava/lang/Runnable;)Z
+    return-void
+.end method
+
+.method public run()V
+    .locals 8
+    :try_start
+    iget-object v0, p0, {T}->activity:Landroid/app/Activity;
+    invoke-static {{v0}}, {T}->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+    move-result-object v1
+    const-string v2, "json"
+    const-string v3, ""
+    invoke-interface {{v1, v2, v3}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    invoke-virtual {{v1}}, Ljava/lang/String;->length()I
+    move-result v2
+    if-eqz v2, :end
+    new-instance v2, Lorg/json/JSONObject;
+    invoke-direct {{v2, v1}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
+    const v3, 0x1020002    # android.R.id.content
+    invoke-virtual {{v0, v3}}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+    move-result-object v3
+    check-cast v3, Landroid/view/ViewGroup;
+    const/4 v4, 0x0
+    invoke-virtual {{v3, v4}}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+    move-result-object v3
+    invoke-static {{v3, v2}}, {T}->background(Landroid/view/View;Lorg/json/JSONObject;)V
+    invoke-static {{v3, v2}}, {T}->paint(Landroid/view/View;Lorg/json/JSONObject;)V
+    :end
+    :try_end
+    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :fail
+    return-void
+    :fail
+    move-exception v0
+    return-void
+.end method
+
+# ARGB int of a theme color, 0 when the key is absent
+.method private static argb(Lorg/json/JSONObject;Ljava/lang/String;)I
+    .locals 3
+    invoke-static {{p0, p1}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+    move-result-object v0
+    if-nez v0, :has
+    const/4 v0, 0x0
+    return v0
+    :has
+    invoke-virtual {{v0}}, Ljava/lang/Long;->longValue()J
+    move-result-wide v0
+    const/16 v2, 0x20
+    ushr-long/2addr v0, v2
+    long-to-int v0, v0
+    return v0
+.end method
+
+.method private static background(Landroid/view/View;Lorg/json/JSONObject;)V
+    .locals 8
+    const-string v0, "backgroundColors"
+    invoke-virtual {{p1, v0}}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
+    move-result-object v0
+    if-eqz v0, :end
+    invoke-virtual {{v0}}, Lorg/json/JSONArray;->length()I
+    move-result v1
+    if-eqz v1, :end
+    const/4 v2, 0x2
+    invoke-static {{v1, v2}}, Ljava/lang/Math;->max(II)I
+    move-result v2
+    new-array v3, v2, [I
+    const/4 v4, 0x0
+    :loop
+    if-ge v4, v2, :done
+    add-int/lit8 v5, v1, -0x1
+    invoke-static {{v4, v5}}, Ljava/lang/Math;->min(II)I
+    move-result v5
+    invoke-virtual {{v0, v5}}, Lorg/json/JSONArray;->optString(I)Ljava/lang/String;
+    move-result-object v5
+    invoke-static {{v5}}, {T}->parse(Ljava/lang/String;)Ljava/lang/Long;
+    move-result-object v5
+    if-eqz v5, :next
+    invoke-virtual {{v5}}, Ljava/lang/Long;->longValue()J
+    move-result-wide v5
+    const/16 v7, 0x20
+    ushr-long/2addr v5, v7
+    long-to-int v5, v5
+    aput v5, v3, v4
+    :next
+    add-int/lit8 v4, v4, 0x1
+    goto :loop
+    :done
+    new-instance v0, Landroid/graphics/drawable/GradientDrawable;
+    sget-object v1, Landroid/graphics/drawable/GradientDrawable$Orientation;->TOP_BOTTOM:Landroid/graphics/drawable/GradientDrawable$Orientation;
+    invoke-direct {{v0, v1, v3}}, Landroid/graphics/drawable/GradientDrawable;-><init>(Landroid/graphics/drawable/GradientDrawable$Orientation;[I)V
+    invoke-virtual {{p0, v0}}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+    :end
+    return-void
+.end method
+
+# walk the tree: drop opaque layers, recolor text and icons
+.method private static paint(Landroid/view/View;Lorg/json/JSONObject;)V
+    .locals 6
+    invoke-virtual {{p0}}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+    move-result-object v0
+    invoke-virtual {{v0}}, Ljava/lang/Class;->getName()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "ComposeView"
+    invoke-virtual {{v0, v1}}, Ljava/lang/String;->endsWith(Ljava/lang/String;)Z
+    move-result v1
+    if-nez v1, :end
+    const-string v1, "HappDebouncedImageButton"
+    invoke-virtual {{v0, v1}}, Ljava/lang/String;->endsWith(Ljava/lang/String;)Z
+    move-result v1
+    if-eqz v1, :not_power
+    const-string v1, "powerIconColor"
+    invoke-static {{p1, v1}}, {T}->argb(Lorg/json/JSONObject;Ljava/lang/String;)I
+    move-result v1
+    if-eqz v1, :end
+    check-cast p0, Landroid/widget/ImageView;
+    invoke-virtual {{p0, v1}}, Landroid/widget/ImageView;->setColorFilter(I)V
+    return-void
+    :not_power
+    instance-of v1, p0, Landroid/widget/ImageButton;
+    if-eqz v1, :not_icon
+    const-string v1, "topBarButtonsColor"
+    invoke-static {{p1, v1}}, {T}->argb(Lorg/json/JSONObject;Ljava/lang/String;)I
+    move-result v1
+    if-eqz v1, :end
+    check-cast p0, Landroid/widget/ImageView;
+    invoke-virtual {{p0, v1}}, Landroid/widget/ImageView;->setColorFilter(I)V
+    return-void
+    :not_icon
+    instance-of v1, p0, Landroid/widget/TextView;
+    if-eqz v1, :not_text
+    const-string v1, "serverRowTitleTextColor"
+    invoke-static {{p1, v1}}, {T}->argb(Lorg/json/JSONObject;Ljava/lang/String;)I
+    move-result v1
+    if-eqz v1, :end
+    check-cast p0, Landroid/widget/TextView;
+    invoke-virtual {{p0, v1}}, Landroid/widget/TextView;->setTextColor(I)V
+    return-void
+    :not_text
+    instance-of v1, p0, Landroid/view/ViewGroup;
+    if-eqz v1, :end
+    check-cast p0, Landroid/view/ViewGroup;
+    const/4 v2, 0x0
+    :loop
+    invoke-virtual {{p0}}, Landroid/view/ViewGroup;->getChildCount()I
+    move-result v3
+    if-ge v2, v3, :end
+    invoke-virtual {{p0, v2}}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+    move-result-object v3
+    # the full-screen LinearLayout/RelativeLayout layers would hide the gradient
+    invoke-virtual {{v3}}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+    move-result-object v4
+    const-class v5, Landroid/widget/LinearLayout;
+    if-ne v4, v5, :keep
+    const/4 v4, 0x0
+    invoke-virtual {{v3, v4}}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+    :keep
+    invoke-static {{v3, p1}}, {T}->paint(Landroid/view/View;Lorg/json/JSONObject;)V
+    add-int/lit8 v2, v2, 0x1
+    goto :loop
+    :end
+    return-void
+.end method
+"""
+f.write_text(s)
 
 move_to_classes3(main)
 move_to_classes3(bc)
