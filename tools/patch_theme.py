@@ -369,33 +369,7 @@ s = main.read_text()
 s, n = re.subn(r"    invoke-virtual \{([vp]\d+), [vp]\d+\}, Landroidx/appcompat/app/AppCompatActivity;->setContentView\(Landroid/view/View;\)V\n",
     lambda m: m[0] + f"\n    invoke-static {{{m[1]}}}, {T}->styleMain(Landroid/app/Activity;)V\n", s)
 assert n == 1, n
-# Respect the JSON buttonImageType instead of always using the system light/dark asset.
-a = s.index(".method public final d0(Z)V")
-b = s.index(".end method", a)
-power_method = s[a:b]
-power_method, n = re.subn(
-    r"(?m)(^[ \t]*:goto_1\n(?:[ \t]*\.line \d+\n)*)[ \t]*iget p1, v2, Landroid/util/TypedValue;->resourceId:I",
-    lambda m: m[1] + f"""    invoke-static {{p0, p1}}, {T}->powerDrawable(Landroid/app/Activity;Z)I
-    move-result v6
-    if-eqz v6, :keep_theme_power
-    iput v6, v2, Landroid/util/TypedValue;->resourceId:I
-    :keep_theme_power
-    iget p1, v2, Landroid/util/TypedValue;->resourceId:I""",
-    power_method)
-assert n == 1, "power image selector hook"
-s = s[:a] + power_method + s[b:]
 main.write_text(s)
-
-# Apply settingsControlsTintColor to switches, checkboxes and sliders in every Activity.
-base = one("su/happ/proxyutility/ui/BaseActivity")
-bs = base.read_text()
-a = bs.index(".method public onResume()V")
-b = bs.index(".end method", a)
-resume = bs[a:b]
-i = resume.rfind("    return-void")
-assert i >= 0
-resume = resume[:i] + f"    invoke-static {{p0}}, {T}->styleControls(Landroid/app/Activity;)V\n" + resume[i:]
-base.write_text(bs[:a] + resume + bs[b:])
 
 
 P = "Lsu/happ/proxyutility/plus/JsonPainter;"
@@ -405,175 +379,6 @@ s = f.read_text()
 for name in ("color(", "parse("):
     s = s.replace(".method private static " + name, ".method public static " + name)
 s += f"""
-.method public static powerDrawable(Landroid/app/Activity;Z)I
-    .locals 6
-    :try_start
-    invoke-static {{p0}}, {T}->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
-    move-result-object v0
-    const-string v1, "json"
-    const-string v2, ""
-    invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v0
-    new-instance v1, Lorg/json/JSONObject;
-    invoke-direct {{v1, v0}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
-    const-string v2, "buttonImageType"
-    const-string v3, "system"
-    invoke-virtual {{v1, v2, v3}}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v1
-    const-string v2, "ic_power_on"
-    if-nez p1, :name_ready
-    const-string v2, "ic_power_off"
-    :name_ready
-    const-string v3, "light"
-    invoke-virtual {{v1, v3}}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
-    move-result v3
-    if-eqz v3, :dark
-    goto :resolve
-    :dark
-    const-string v3, "dark"
-    invoke-virtual {{v1, v3}}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
-    move-result v3
-    if-eqz v3, :none
-    const-string v3, "_night"
-    invoke-virtual {{v2, v3}}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v2
-    :resolve
-    invoke-virtual {{p0}}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
-    move-result-object v3
-    const-string v4, "drawable"
-    invoke-virtual {{p0}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
-    move-result-object v5
-    invoke-virtual {{v3, v2, v4, v5}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
-    move-result v0
-    :try_end
-    return v0
-    :none
-    const/4 v0, 0x0
-    return v0
-    :catch
-    move-exception v0
-    const/4 v0, 0x0
-    return v0
-    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :catch
-.end method
-
-.method public static baseBackground(Landroid/app/Activity;Lorg/json/JSONObject;Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;
-    .locals 6
-    :try_start
-    const-string v0, "backgroundImageType"
-    const-string v1, "system"
-    invoke-virtual {{p1, v0, v1}}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v0
-    const-string v1, "light"
-    invoke-virtual {{v0, v1}}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
-    move-result v1
-    if-eqz v1, :check_dark
-    const-string v2, "bg_main_activity_light"
-    goto :resolve
-    :check_dark
-    const-string v1, "dark"
-    invoke-virtual {{v0, v1}}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
-    move-result v1
-    if-eqz v1, :system
-    const-string v2, "bg_main_activity_dark"
-    :resolve
-    invoke-virtual {{p0}}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
-    move-result-object v3
-    const-string v4, "drawable"
-    invoke-virtual {{p0}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
-    move-result-object v5
-    invoke-virtual {{v3, v2, v4, v5}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
-    move-result v2
-    if-eqz v2, :system
-    invoke-virtual {{p0, v2}}, Landroid/content/Context;->getDrawable(I)Landroid/graphics/drawable/Drawable;
-    move-result-object v0
-    :try_end
-    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :catch
-    return-object v0
-    :system
-    return-object p2
-    :catch
-    move-exception v0
-    return-object p2
-.end method
-
-.method public static styleControls(Landroid/app/Activity;)V
-    .locals 6
-    :try_start
-    invoke-static {{p0}}, {T}->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
-    move-result-object v0
-    const-string v1, "json"
-    const-string v2, ""
-    invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v0
-    new-instance v1, Lorg/json/JSONObject;
-    invoke-direct {{v1, v0}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
-    const-string v2, "settingsControlsTintColor"
-    invoke-static {{v1, v2}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
-    move-result-object v1
-    if-eqz v1, :end
-    invoke-virtual {{v1}}, Ljava/lang/Long;->longValue()J
-    move-result-wide v1
-    const/16 v3, 0x20
-    ushr-long/2addr v1, v3
-    long-to-int v1, v1
-    invoke-static {{v1}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
-    move-result-object v1
-    invoke-virtual {{p0}}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
-    move-result-object v2
-    invoke-virtual {{v2}}, Landroid/view/Window;->getDecorView()Landroid/view/View;
-    move-result-object v2
-    invoke-static {{v2, v1}}, {T}->walkControls(Landroid/view/View;Landroid/content/res/ColorStateList;)V
-    :try_end
-    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :fail
-    :end
-    return-void
-    :fail
-    move-exception v0
-    return-void
-.end method
-
-.method private static walkControls(Landroid/view/View;Landroid/content/res/ColorStateList;)V
-    .locals 4
-    if-eqz p0, :end
-    instance-of v0, p0, Landroidx/appcompat/widget/SwitchCompat;
-    if-eqz v0, :compound
-    move-object v1, p0
-    check-cast v1, Landroidx/appcompat/widget/SwitchCompat;
-    invoke-virtual {{v1, p1}}, Landroidx/appcompat/widget/SwitchCompat;->setThumbTintList(Landroid/content/res/ColorStateList;)V
-    invoke-virtual {{v1, p1}}, Landroidx/appcompat/widget/SwitchCompat;->setTrackTintList(Landroid/content/res/ColorStateList;)V
-    :compound
-    instance-of v0, p0, Landroid/widget/CompoundButton;
-    if-eqz v0, :seek
-    move-object v1, p0
-    check-cast v1, Landroid/widget/CompoundButton;
-    invoke-virtual {{v1, p1}}, Landroid/widget/CompoundButton;->setButtonTintList(Landroid/content/res/ColorStateList;)V
-    :seek
-    instance-of v0, p0, Landroid/widget/SeekBar;
-    if-eqz v0, :children
-    move-object v1, p0
-    check-cast v1, Landroid/widget/SeekBar;
-    invoke-virtual {{v1, p1}}, Landroid/widget/ProgressBar;->setProgressTintList(Landroid/content/res/ColorStateList;)V
-    invoke-virtual {{v1, p1}}, Landroid/widget/AbsSeekBar;->setThumbTintList(Landroid/content/res/ColorStateList;)V
-    :children
-    instance-of v0, p0, Landroid/view/ViewGroup;
-    if-eqz v0, :end
-    move-object v0, p0
-    check-cast v0, Landroid/view/ViewGroup;
-    invoke-virtual {{v0}}, Landroid/view/ViewGroup;->getChildCount()I
-    move-result v1
-    const/4 v2, 0x0
-    :loop
-    if-ge v2, v1, :end
-    invoke-virtual {{v0, v2}}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
-    move-result-object v3
-    invoke-static {{v3, p1}}, {T}->walkControls(Landroid/view/View;Landroid/content/res/ColorStateList;)V
-    add-int/lit8 v2, v2, 0x1
-    goto :loop
-    :end
-    return-void
-.end method
-
 .method public static styleMain(Landroid/app/Activity;)V
     .locals 2
     new-instance v0, {P}
@@ -646,7 +451,7 @@ for i, (n, kind, key) in enumerate(RULES):
 .end method
 
 .method public run()V
-    .locals 6
+    .locals 4
     :try_start
     iget-object v0, p0, {P}->activity:Landroid/app/Activity;
     const-string v1, "happ_plus_theme"
@@ -671,26 +476,10 @@ for i, (n, kind, key) in enumerate(RULES):
     invoke-virtual {{v1, v3}}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
     move-result-object v1
     iput-object v1, p0, {P}->root:Landroid/view/View;
-    iget-object v3, p0, {P}->json:Lorg/json/JSONObject;
-    invoke-virtual {{v1}}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;
-    move-result-object v4
-    invoke-static {{v0, v3, v4}}, {T}->baseBackground(Landroid/app/Activity;Lorg/json/JSONObject;Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;
-    move-result-object v4
-    invoke-static {{v3}}, {G}->background(Lorg/json/JSONObject;)Landroid/graphics/drawable/Drawable;
-    move-result-object v3
-    if-eqz v3, :no_bg
-    if-eqz v4, :just_gradient
-    const/4 v2, 0x2
-    new-array v5, v2, [Landroid/graphics/drawable/Drawable;
-    const/4 v2, 0x0
-    aput-object v4, v5, v2
-    const/4 v2, 0x1
-    aput-object v3, v5, v2
-    new-instance v2, Landroid/graphics/drawable/LayerDrawable;
-    invoke-direct {{v2, v5}}, Landroid/graphics/drawable/LayerDrawable;-><init>([Landroid/graphics/drawable/Drawable;)V
-    move-object v3, v2
-    :just_gradient
-    invoke-virtual {{v1, v3}}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+    invoke-static {{v2}}, {G}->background(Lorg/json/JSONObject;)Landroid/graphics/drawable/Drawable;
+    move-result-object v2
+    if-eqz v2, :no_bg
+    invoke-virtual {{v1, v2}}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
     :no_bg
     invoke-virtual {{p0}}, {P}->onGlobalLayout()V
     invoke-virtual {{v1}}, Landroid/view/View;->getViewTreeObserver()Landroid/view/ViewTreeObserver;
@@ -774,46 +563,38 @@ for i, (n, kind, key) in enumerate(RULES):
 """ + body + f"""    return-void
 .end method
 
-# The adapter paints config_layout with bg_server_config(_selected).
-# Tint that actual drawable, keeping its selector/shape and the cl_config ripple.
+# server card; the selected one shows the config_activated marker
 .method private row(Landroid/view/View;)V
-    .locals 6
+    .locals 4
     invoke-virtual {{p1}}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
     move-result-object v0
     const-string v1, "config_activated"
-    const-string v3, "id"
-    iget-object v5, p0, {P}->activity:Landroid/app/Activity;
-    invoke-virtual {{v5}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
-    move-result-object v5
-    invoke-virtual {{v0, v1, v3, v5}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    const-string v2, "id"
+    iget-object v3, p0, {P}->activity:Landroid/app/Activity;
+    invoke-virtual {{v3}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    move-result-object v3
+    invoke-virtual {{v0, v1, v2, v3}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v1
-    const-string v2, "serverRowBackgroundColor"
-    invoke-virtual {{p1, v1}}, Landroid/view/View;->findViewById(I)Landroid/view/View;
-    move-result-object v4
-    if-eqz v4, :state_ready
-    invoke-virtual {{v4}}, Landroid/view/View;->getVisibility()I
-    move-result v4
-    if-nez v4, :state_ready
-    const-string v2, "selectedServerRowColor"
-    :state_ready
-    const-string v1, "config_layout"
-    invoke-virtual {{v0, v1, v3, v5}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
-    move-result v1
+    const-string v0, "serverRowBackgroundColor"
     invoke-virtual {{p1, v1}}, Landroid/view/View;->findViewById(I)Landroid/view/View;
     move-result-object v1
+    if-eqz v1, :paint
+    invoke-virtual {{v1}}, Landroid/view/View;->getVisibility()I
+    move-result v1
+    if-nez v1, :paint
+    const-string v0, "selectedServerRowColor"
+    :paint
+    iget-object v1, p0, {P}->json:Lorg/json/JSONObject;
+    invoke-static {{v1, v0}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+    move-result-object v1
     if-eqz v1, :end
-    iget-object v0, p0, {P}->json:Lorg/json/JSONObject;
-    invoke-static {{v0, v2}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
-    move-result-object v0
-    if-eqz v0, :end
-    invoke-virtual {{v0}}, Ljava/lang/Long;->longValue()J
-    move-result-wide v4
-    const/16 v0, 0x20
-    ushr-long/2addr v4, v0
-    long-to-int v0, v4
-    invoke-static {{v0}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
-    move-result-object v0
-    invoke-virtual {{v1, v0}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
+    invoke-virtual {{v1}}, Ljava/lang/Long;->longValue()J
+    move-result-wide v1
+    const/16 v3, 0x20
+    ushr-long/2addr v1, v3
+    long-to-int v1, v1
+    check-cast p1, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;
+    invoke-virtual {{p1, v1}}, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;->setBackgroundColor(I)V
     :end
     return-void
 .end method
@@ -1007,13 +788,15 @@ for i, (n, kind, key) in enumerate(RULES):
     invoke-static {{v5}}, {G}->argb(Ljava/lang/String;)I
     move-result v5
     const v6, 0xffffff
-    and-int v7, v5, v6
+    and-int/2addr v5, v6
     const/4 v6, 0x2
     new-array v6, v6, [I
+    const/high16 v7, 0x30000000
+    or-int/2addr v7, v5
     const/4 v8, 0x0
-    aput v5, v6, v8
-    const/4 v8, 0x1
     aput v7, v6, v8
+    const/4 v8, 0x1
+    aput v5, v6, v8
     new-instance v7, Landroid/graphics/drawable/GradientDrawable;
     invoke-direct {{v7}}, Landroid/graphics/drawable/GradientDrawable;-><init>()V
     invoke-virtual {{v7, v6}}, Landroid/graphics/drawable/GradientDrawable;->setColors([I)V
