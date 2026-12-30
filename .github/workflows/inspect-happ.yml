@@ -329,6 +329,9 @@ jobs:
           grep -q 'Happ+' decoded/res/values/strings.xml
           grep -q 'su.happ.proxyutility.plus' decoded/AndroidManifest.xml
           grep -q 'openFlagPicker' decoded/smali_classes2/su/happ/proxyutility/ui/ServerActivity.smali
+          grep -q 'json_power_symbol' decoded/res/layout/activity_main.xml
+          grep -q 'setBackgroundColor(I)V' decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali
+          grep -q 'PorterDuff\$Mode;->MULTIPLY' decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali
           mkdir -p diagnostics
           cp decoded/res/menu/action_server.xml diagnostics/
           cp decoded/res/layout/menu_item_save.xml diagnostics/
