@@ -565,52 +565,48 @@ if not IMPORT_ONLY:
     # Tint the actual selectable background so its native ripple remains available.
     .method private row(Landroid/view/View;)V
         .locals 5
-        invoke-virtual {p1}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+        invoke-virtual {{p1}}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
         move-result-object v0
         const-string v1, "cl_config"
         const-string v2, "id"
-        iget-object v3, p0, ${P}->activity:Landroid/app/Activity;
-        invoke-virtual {v3}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+        iget-object v3, p0, {P}->activity:Landroid/app/Activity;
+        invoke-virtual {{v3}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
         move-result-object v3
-        invoke-virtual {v0, v1, v2, v3}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+        invoke-virtual {{v0, v1, v2, v3}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
         move-result v1
-        invoke-virtual {p1, v1}, Landroid/view/View;->findViewById(I)Landroid/view/View;
+        invoke-virtual {{p1, v1}}, Landroid/view/View;->findViewById(I)Landroid/view/View;
         move-result-object v4
         if-eqz v4, :end
         const-string v0, "serverRowBackgroundColor"
-        const-string v1, "config_activated"
-        invoke-virtual {v0}, Ljava/lang/String;->length()I
-        move-result v2
-        # Determine selected state from the real marker on the inner card.
-        invoke-virtual {p1}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+        invoke-virtual {{p1}}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
         move-result-object v1
         const-string v2, "config_activated"
         const-string v3, "id"
-        iget-object v0, p0, ${P}->activity:Landroid/app/Activity;
-        invoke-virtual {v0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+        iget-object v0, p0, {P}->activity:Landroid/app/Activity;
+        invoke-virtual {{v0}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
         move-result-object v0
-        invoke-virtual {v1, v2, v3, v0}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+        invoke-virtual {{v1, v2, v3, v0}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
         move-result v1
-        invoke-virtual {p1, v1}, Landroid/view/View;->findViewById(I)Landroid/view/View;
+        invoke-virtual {{p1, v1}}, Landroid/view/View;->findViewById(I)Landroid/view/View;
         move-result-object v1
         if-eqz v1, :paint
-        invoke-virtual {v1}, Landroid/view/View;->getVisibility()I
+        invoke-virtual {{v1}}, Landroid/view/View;->getVisibility()I
         move-result v1
         if-nez v1, :paint
         const-string v0, "selectedServerRowColor"
         :paint
-        iget-object v1, p0, ${P}->json:Lorg/json/JSONObject;
-        invoke-static {v1, v0}, ${T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+        iget-object v1, p0, {P}->json:Lorg/json/JSONObject;
+        invoke-static {{v1, v0}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
         move-result-object v1
         if-eqz v1, :end
-        invoke-virtual {v1}, Ljava/lang/Long;->longValue()J
+        invoke-virtual {{v1}}, Ljava/lang/Long;->longValue()J
         move-result-wide v1
         const/16 v3, 0x20
         ushr-long/2addr v1, v3
         long-to-int v1, v1
-        invoke-static {v1}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+        invoke-static {{v1}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
         move-result-object v1
-        invoke-virtual {v4, v1}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
+        invoke-virtual {{v4, v1}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
         :end
         return-void
     .end method
