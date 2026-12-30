@@ -72,6 +72,22 @@ jobs:
           echo "=== Paste-related resource references ==="
           grep -RInE --include='*.java' 'clipboard|paste|import' jadx-out/sources/su/happ/proxyutility/feature/main jadx-out/sources/defpackage | head -n 900 || true
 
+      - name: Trace actual clipboard readers and config dispatch
+        if: always()
+        run: |
+          echo "=== x89 Java ==="
+          find jadx-out/sources -type f -name 'x89.java' -print -exec sed -n '1,520p' {} \;
+          echo "=== xm8 Java ==="
+          find jadx-out/sources -type f -name 'xm8.java' -print -exec sed -n '1,520p' {} \;
+          echo "=== x89 and xm8 Smali methods ==="
+          for f in decoded/smali*/x89.smali decoded/smali*/xm8.smali; do
+            [ -f "$f" ] || continue
+            echo "=== $f ==="
+            sed -n '1,700p' "$f"
+          done
+          echo "=== call sites ==="
+          grep -RInE --include='*.java' 'x89\\.[A-Za-z0-9_]+|xm8\\.' jadx-out/sources | head -n 900 || true
+
       - name: Inspect theme and clipboard implementation
         if: always()
         run: |
