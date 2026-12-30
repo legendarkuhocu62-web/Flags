@@ -42,6 +42,21 @@ body, n = re.subn(r"    return-object ([vp]\d+)\n",
 assert n == 2, n
 bc.write_text(s[:a] + body + s[b:])
 
+# The stock main-screen composable passes null as ev4.c's gradient argument
+# at both background call sites. Supply the imported gradient from preferences.
+s = bc.read_text()
+d_start = s.index(".method public static final d(Lsu/happ/proxyutility/feature/main/MainViewModel;")
+d_end = s.index(".end method", d_start) + len(".end method")
+d_body = s[d_start:d_end]
+calls = list(re.finditer(r"invoke-static/range \\{v0 \.\. v7\\}, Lev4;->c\\(Lns2;La65;Lgi4;", d_body))
+assert len(calls) == 2, f"Expected 2 main background calls, got {len(calls)}"
+for match in reversed(calls):
+    pos = d_body.rfind("const/4 v2, 0x0", 0, match.start())
+    assert pos >= 0, "Could not locate null gradient argument"
+    end = pos + len("const/4 v2, 0x0")
+    d_body = d_body[:end] + f"\\n    invoke-static {{}}, {T}->backgroundGradient()Lgi4;\\n    move-result-object v2" + d_body[end:]
+bc.write_text(s[:d_start] + d_body + s[d_end:])
+
 def color(key, target, field):
     return f"""    const-string v1, "{key}"
     invoke-static {{v0, v1}}, {T}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
@@ -314,6 +329,36 @@ plus.mkdir(parents=True, exist_ok=True)
     and-long/2addr v2, v4
     or-long/2addr v0, v2
     return-wide v0
+.end method
+
+.method public static backgroundGradient()Lgi4;
+    .locals 4
+    :try_start
+    invoke-static {{}}, {T}->context()Landroid/content/Context;
+    move-result-object v0
+    invoke-static {{v0}}, {T}->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+    move-result-object v0
+    const-string v1, "json"
+    const-string v2, ""
+    invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    invoke-virtual {{v1}}, Ljava/lang/String;->length()I
+    move-result v0
+    if-eqz v0, :empty
+    new-instance v0, Lorg/json/JSONObject;
+    invoke-direct {{v0, v1}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
+    invoke-static {{v0}}, {T}->gradient(Lorg/json/JSONObject;)Lgi4;
+    move-result-object v0
+    return-object v0
+    :empty
+    const/4 v0, 0x0
+    return-object v0
+    :try_end
+    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :fail
+    :fail
+    move-exception v0
+    const/4 v0, 0x0
+    return-object v0
 .end method
 
 .method public static apply(Lcp;)V
