@@ -8,6 +8,7 @@ on:
       - "tools/patch_happ_plus.py"
       - "tools/patch_json_pencil.py"
       - "tools/patch_theme.py"
+      - "tools/patch_theme_import.py"
       - "tools/patch_crashlog.py"
       - "tools/theme_schema.json"
       - "tools/validate_theme.py"
@@ -335,6 +336,7 @@ jobs:
           python3 tools/patch_json_pencil.py decoded
           # Restore JSON theme import only; keep runtime visual hooks disabled pending safe mapping.
           HAPP_THEME_IMPORT_ONLY=1 python3 tools/patch_theme.py decoded
+          python3 tools/patch_theme_import.py decoded
           python3 tools/patch_crashlog.py decoded
           grep -q 'Happ+' decoded/res/values/strings.xml
           grep -q 'su.happ.proxyutility.plus' decoded/AndroidManifest.xml
