@@ -406,14 +406,28 @@ jobs:
           sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35"
 
       - name: Build and sign separate Happ+ APK
+        env:
+          HAPP_KEYSTORE_BASE64: ${{ secrets.HAPP_KEYSTORE_BASE64 }}
+          HAPP_KEYSTORE_PASSWORD: ${{ secrets.HAPP_KEYSTORE_PASSWORD }}
+          HAPP_KEY_ALIAS: ${{ secrets.HAPP_KEY_ALIAS }}
+          HAPP_KEY_PASSWORD: ${{ secrets.HAPP_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           test -x "$BUILD_TOOLS/aapt2"
           java -jar apktool.jar b decoded -o HappPlus-unsigned.apk
-          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           "$BUILD_TOOLS/zipalign" -f -v 4 HappPlus-unsigned.apk HappPlus-aligned.apk
-          keytool -genkeypair -v -keystore happplus-release.jks -storepass happplus-temp-pass -keypass happplus-temp-pass -alias happplus -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Happ Plus"
-          "$BUILD_TOOLS/apksigner" sign --ks happplus-release.jks --ks-key-alias happplus --ks-pass pass:happplus-temp-pass --key-pass pass:happplus-temp-pass --out HappPlus.apk HappPlus-aligned.apk
+
+          if [ -n "${HAPP_KEYSTORE_BASE64:-}" ] && [ -n "${HAPP_KEYSTORE_PASSWORD:-}" ] && [ -n "${HAPP_KEY_ALIAS:-}" ] && [ -n "${HAPP_KEY_PASSWORD:-}" ]; then
+            echo "Using persistent Happ+ release signing key from GitHub Actions secrets."
+            printf '%s' "$HAPP_KEYSTORE_BASE64" | base64 --decode > happplus-release.jks
+            test -s happplus-release.jks
+            "$BUILD_TOOLS/apksigner" sign --ks happplus-release.jks --ks-key-alias "$HAPP_KEY_ALIAS" --ks-pass env:HAPP_KEYSTORE_PASSWORD --key-pass env:HAPP_KEY_PASSWORD --out HappPlus.apk HappPlus-aligned.apk
+          else
+            echo "::warning::Persistent signing secrets are not configured. This APK uses a temporary key and cannot update an install signed by a different key."
+            keytool -genkeypair -v -keystore happplus-temporary.jks -storepass happplus-temp-pass -keypass happplus-temp-pass -alias happplus-temp -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Happ Plus Temporary"
+            "$BUILD_TOOLS/apksigner" sign --ks happplus-temporary.jks --ks-key-alias happplus-temp --ks-pass pass:happplus-temp-pass --key-pass pass:happplus-temp-pass --out HappPlus.apk HappPlus-aligned.apk
+          fi
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs HappPlus.apk
           sha256sum HappPlus.apk | tee HappPlus-sha256.txt
 
