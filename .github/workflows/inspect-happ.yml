@@ -332,7 +332,8 @@ jobs:
         run: |
           python3 tools/patch_happ_plus.py decoded
           python3 tools/patch_json_pencil.py decoded
-          # Theme patch intentionally disabled while isolating the startup crash.
+          # Restore JSON theme import only; keep runtime visual hooks disabled pending safe mapping.
+          HAPP_THEME_IMPORT_ONLY=1 python3 tools/patch_theme.py decoded
           grep -q 'Happ+' decoded/res/values/strings.xml
           grep -q 'su.happ.proxyutility.plus' decoded/AndroidManifest.xml
           grep -q 'openFlagPicker' decoded/smali_classes2/su/happ/proxyutility/ui/ServerActivity.smali
