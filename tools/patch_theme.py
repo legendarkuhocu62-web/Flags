@@ -596,6 +596,7 @@ for i, (n, kind, key) in enumerate(RULES):
     invoke-virtual {{p1, v1}}, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;->setBackgroundColor(I)V
     :end
     return-void
+.end method
 
 
 .method private put(Landroid/view/View;Ljava/lang/String;I)V
@@ -656,6 +657,7 @@ for i, (n, kind, key) in enumerate(RULES):
     invoke-virtual {{v0, v1}}, Landroid/widget/ImageView;->setImageTintList(Landroid/content/res/ColorStateList;)V
     :end
     return-void
+.end method
 
 """)
 
