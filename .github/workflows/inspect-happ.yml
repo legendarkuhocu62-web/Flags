@@ -89,7 +89,7 @@ jobs:
                       data = path.read_text(errors="ignore")
                   except Exception:
                       continue
-                  declaration = re.search(r"^\\.class .*?L([^;]+);", data, re.M)
+                  declaration = re.search(r"^\.class .*?L([^;]+);", data, re.M)
                   if not declaration:
                       continue
                   desc = declaration.group(1)
@@ -103,17 +103,17 @@ jobs:
               dest = out / rel
               dest.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(path, dest)
-              index.append(f"{path}\\t{len(path.read_text(errors='ignore').splitlines())} lines")
-          (out / "INDEX.txt").write_text("\\n".join(index) + "\\n")
+              index.append(f"{path}\t{len(path.read_text(errors='ignore').splitlines())} lines")
+          (out / "INDEX.txt").write_text("\n".join(index) + "\n")
           print("=== Requested classes and inner classes ===")
-          print("\\n".join(index) if index else "No requested class declarations found.")
+          print("\n".join(index) if index else "No requested class declarations found.")
           # Include the workflow and current patcher beside the Smali bundle.
           shutil.copy2(".github/workflows/inspect-happ.yml", out / "inspect-happ.yml")
           shutil.copy2("tools/patch_happ_plus.py", out / "patch_happ_plus.py")
           if not any("ServerCustomConfigActivity" in str(p) for p in found):
               raise SystemExit("ServerCustomConfigActivity was not extracted")
           missing = [name for name in ("oh7", "kh7", "gm1", "u38") if not any(
-              re.search(r"^\\.class .*?L(?:[^;]*/)?"+re.escape(name)+r"(?:\\$[^;]+)?;", p.read_text(errors="ignore"), re.M)
+              re.search(r"^\.class .*?L(?:[^;]*/)?"+re.escape(name)+r"(?:\$[^;]+)?;", p.read_text(errors="ignore"), re.M)
               for p in found)]
           print("Missing target classes: " + (", ".join(missing) if missing else "none"))
           PY
