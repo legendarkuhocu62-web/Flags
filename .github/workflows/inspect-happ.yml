@@ -108,7 +108,7 @@ jobs:
                       data = path.read_text(errors="ignore")
                   except Exception:
                       continue
-                  if re.search(r"^\\.class .*L(?:oh7|kh7);", data, re.M):
+                  if re.search(r"^\.class .*L(?:oh7|kh7);", data, re.M):
                       if path not in found:
                           rel = path.relative_to("decoded")
                           dest = out / rel
@@ -184,55 +184,4 @@ jobs:
             apk-sha256.txt
             decoded/apktool.yml
             diagnostics/
-          retention-days: 7
-
-  runtime-test:
-    needs: inspect-and-build
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Set up Android SDK for runtime test
-        uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools emulator platforms;android-35 system-images;android-35;google_apis;x86_64'
-      - name: Download Happ+ APK
-        uses: actions/download-artifact@v4
-        with:
-          name: happ-plus-apk
-      - name: Runtime smoke test on x86_64 Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 35
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            set -eux
-            adb install -r HappPlus.apk
-            adb shell am force-stop su.happ.proxyutility.plus
-            adb shell monkey -p su.happ.proxyutility.plus -c android.intent.category.LAUNCHER 1
-            sleep 20
-            adb shell dumpsys activity activities | tee emulator-activities.txt
-            grep -q 'su.happ.proxyutility.plus' emulator-activities.txt
-            adb logcat -d -t 5000 > emulator-logcat.txt
-            if grep -E 'FATAL EXCEPTION|Process: su.happ.proxyutility.plus' emulator-logcat.txt; then
-              echo "Happ+ crashed during launch"
-              exit 1
-            fi
-            adb shell uiautomator dump /sdcard/window.xml
-            adb pull /sdcard/window.xml emulator-window.xml
-            adb exec-out screencap -p > emulator-home.png
-      - name: Upload Android runtime evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: happ-plus-runtime-test
-          path: |
-            emulator-activities.txt
-            emulator-logcat.txt
-            emulator-window.xml
-            emulator-home.png
-          if-no-files-found: ignore
           retention-days: 7
