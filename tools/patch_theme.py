@@ -91,7 +91,24 @@ if not IMPORT_ONLY:
         .locals 6
         const/4 v5, 0x0
         :try_start
-        invoke-static {{p0}}, Lx89;->g(Landroid/content/Context;)Ljava/lang/String;
+        const-string v0, "clipboard"
+        invoke-virtual {{p0, v0}}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+        move-result-object v0
+        check-cast v0, Landroid/content/ClipboardManager;
+        if-eqz v0, :no
+        invoke-virtual {{v0}}, Landroid/content/ClipboardManager;->getPrimaryClip()Landroid/content/ClipData;
+        move-result-object v0
+        if-eqz v0, :no
+        invoke-virtual {{v0}}, Landroid/content/ClipData;->getItemCount()I
+        move-result v1
+        if-lez v1, :no
+        const/4 v1, 0x0
+        invoke-virtual {{v0, v1}}, Landroid/content/ClipData;->getItemAt(I)Landroid/content/ClipData$Item;
+        move-result-object v0
+        invoke-virtual {{v0, p0}}, Landroid/content/ClipData$Item;->coerceToText(Landroid/content/Context;)Ljava/lang/CharSequence;
+        move-result-object v0
+        if-eqz v0, :no
+        invoke-virtual {{v0}}, Ljava/lang/Object;->toString()Ljava/lang/String;
         move-result-object v0
         invoke-virtual {{v0}}, Ljava/lang/String;->trim()Ljava/lang/String;
         move-result-object v0
