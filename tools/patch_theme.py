@@ -618,6 +618,12 @@ if not IMPORT_ONLY:
         invoke-static {{v0}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
         move-result-object v1
         if-nez p3, :not_bg
+        instance-of v2, p1, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;
+        if-eqz v2, :ordinary_bg
+        check-cast p1, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;
+        invoke-virtual {{p1, v0}}, Lcom/tistory/zladnrms/roundablelayout/RoundableLayout;->setBackgroundColor(I)V
+        return-void
+        :ordinary_bg
         invoke-virtual {{p1}}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;
         move-result-object v2
         if-nez v2, :tint
@@ -638,10 +644,13 @@ if not IMPORT_ONLY:
         const/4 v2, 0x3
         if-ne p3, v2, :normal_icon
         instance-of v2, p1, Landroid/widget/ImageView;
-        if-eqz v2, :end
+        if-eqz v2, :circle_bg
         check-cast p1, Landroid/widget/ImageView;
-        sget-object v2, Landroid/graphics/PorterDuff$Mode;->MULTIPLY:Landroid/graphics/PorterDuff$Mode;
+        sget-object v2, Landroid/graphics/PorterDuff$Mode;->SRC_IN:Landroid/graphics/PorterDuff$Mode;
         invoke-virtual {{p1, v0, v2}}, Landroid/widget/ImageView;->setColorFilter(ILandroid/graphics/PorterDuff$Mode;)V
+        return-void
+        :circle_bg
+        invoke-virtual {{p1, v1}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
         return-void
         :normal_icon
         instance-of v2, p1, Landroid/widget/ImageView;
