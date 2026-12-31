@@ -396,6 +396,7 @@ cls = f""".class public final {A}
     invoke-virtual {{v1}}, Landroid/view/Window;->getDecorView()Landroid/view/View;
     move-result-object v1
     invoke-static {{v1, v2}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glowVpnTree(Landroid/view/View;Lorg/json/JSONObject;)V
+    # This Runnable is posted to the main view, so the refresh stays on the UI thread.
     # Re-skin rows after RecyclerView has attached its first visible children.
     invoke-static {{v0}}, Lsu/happ/proxyutility/plus/NeonAssets;->refreshCards(Landroid/app/Activity;)V
     :done
