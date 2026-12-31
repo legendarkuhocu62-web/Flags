@@ -340,6 +340,11 @@ jobs:
           python3 tools/extract_neon_reference.py "тема 1 неон.jpg" theme-assets/neon
           test -s theme-assets/neon/background.png
           test -s theme-assets/neon/power_button.png
+          for i in 1 2 3 4 5; do
+            test -s "theme-assets/neon/server_card_${i}.png"
+          done
+          echo "=== Independent Neon asset inventory ==="
+          find theme-assets/neon -maxdepth 1 -type f -printf '%f %k KB\\n' | sort
 
       - name: Upload Neon reference layers
         uses: actions/upload-artifact@v4
