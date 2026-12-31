@@ -28,6 +28,7 @@ jobs:
       - name: Validate reference iOS theme JSON
         run: |
           python3 tools/validate_theme.py tools/testdata/cyber-lime.json
+          python3 tools/validate_theme.py tools/testdata/cyberpunk-neon.json
 
       - name: Download Happ release APK
         env:
