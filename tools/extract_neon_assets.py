@@ -58,6 +58,15 @@ face[:, :, 2] = 6
 face[:, :, 3] = face_alpha
 Image.fromarray(face, "RGBA").save(OUT / "power_face.png")
 
+# A compact square layer sized for the app's existing btn_power_circle ImageView.
+# The live power control remains a separate native view above this artwork.
+rings_img = Image.open(OUT / "power_rings.png").convert("RGBA")
+face_img = Image.open(OUT / "power_face.png").convert("RGBA")
+power_art = Image.alpha_composite(face_img, rings_img)
+half = round(218 * min(sx, sy))
+power_button = power_art.crop((cx-half, cy-half, cx+half, cy+half))
+power_button.save(OUT / "power_button.png")
+
 # Reconstruct wallpaper where the screenshot contains foreground UI.
 mask = np.zeros((h, w), dtype=np.uint8)
 def box(mask_, x1, y1, x2, y2):
@@ -127,12 +136,13 @@ with_face = Image.alpha_composite(bg, face_layer)
 Image.alpha_composite(with_face, rings).save(OUT / "preview.png")
 meta = {
     "source": SOURCE.name, "width": w, "height": h,
-    "layers": ["background.png", "power_face.png", "power_rings.png", "server_card_shells.png"],
+    "layers": ["background.png", "power_face.png", "power_rings.png", "power_button.png", "server_card_shells.png"],
     "server_card_shells": shell_meta,
     "inspection_crops": ["crop_top_controls.png", "crop_power_button.png",
                          "crop_section_header.png", "crop_subscription_cards.png",
                          "crop_server_cards.png", "edge_map.png"],
     "power_face": {"file": "power_face.png", "center_672x1440": [337, 380], "radius": 106, "fill_rgb": [3, 3, 6], "opaque": True},
+    "power_button": {"file": "power_button.png", "size_px": power_button.size, "source_center_672x1440": [337, 380]},
     "note": "Inspection pack only. Power face is an opaque black disc; native glyph/status remain live UI. No APK integration."
 }
 (OUT / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n")
