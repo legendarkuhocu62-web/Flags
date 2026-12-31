@@ -353,7 +353,7 @@ cls = f""".class public final {A}
     if-eqz v2, :done
     # Graphic themes are independent of JSON presets. Supply Neon colors directly.
     new-instance v1, Lorg/json/JSONObject;
-    invoke-direct {v1}, Lorg/json/JSONObject;-><init>()V
+    invoke-direct {{v1}}, Lorg/json/JSONObject;-><init>()V
     const-string v2, "buttonTimerColor"
     const-string v3, "#48E9FF"
     invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
