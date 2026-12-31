@@ -77,10 +77,9 @@ cls = f""".class public final {A}
     move-result v3
     invoke-virtual {{p0, v3}}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
     move-result-object v3
-    instance-of v4, v3, Landroid/widget/ImageView;
-    if-eqz v4, :done
-    check-cast v3, Landroid/widget/ImageView;
-    invoke-virtual {{v3, v2}}, Landroid/widget/ImageView;->setImageResource(I)V
+    if-eqz v3, :done
+    # Keep Happ's native ImageView drawable (power glyph/status); artwork is a background.
+    invoke-virtual {{v3, v2}}, Landroid/view/View;->setBackgroundResource(I)V
     :try_end
     .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :failed
     :done
