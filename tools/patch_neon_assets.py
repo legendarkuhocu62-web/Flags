@@ -42,16 +42,11 @@ cls = f""".class public final {A}
     invoke-virtual {{v2, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v1
     if-eqz v1, :done
-    const-string v1, "graphic_json"
+    const-string v1, "graphic_theme_id"
     const-string v2, ""
     invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     move-result-object v0
-    new-instance v1, Lorg/json/JSONObject;
-    invoke-direct {{v1, v0}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
-    const-string v0, "happPreset"
-    invoke-virtual {{v1, v0}}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v0
-    const-string v1, "0"
+    const-string v1, "neon"
     invoke-virtual {{v1, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v0
     if-eqz v0, :done
