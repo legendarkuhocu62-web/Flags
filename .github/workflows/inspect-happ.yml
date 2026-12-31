@@ -613,3 +613,22 @@ jobs:
           grep -RIn -B 12 -A 30 --include='*.java' -E 'lastParseError|LastParseError|invalid_json|invalid.*json|parsing_error_invalid' jadx-out/sources | head -n 1800 || true
           echo "=== Focused parser class source inventory ==="
           grep -RIlE --include='*.java' 'ImportResult|lastParseError|ParsingError|JsonReader|JsonParser|JSONObject|JsonObject|Gson' jadx-out/sources | head -n 500 || true
+
+      - name: Trace every runtime caller of MainActivity.Q and theme hook packaging
+        shell: bash
+        run: |
+          set +e
+          echo "=== All Java references to MainActivity.Q ==="
+          grep -RIn -B 10 -A 18 --include='*.java' 'MainActivity.*\.Q\|\.Q(str\|\.Q(.*d91' jadx-out/sources | head -n 1600 || true
+          echo "=== All Smali invocations of MainActivity.Q ==="
+          grep -RIn -B 16 -A 22 --include='*.smali' 'MainActivity;->Q(Ljava/lang/String;ZLd91;)Ljava/lang/Object;' decoded/smali* | head -n 2400 || true
+          echo "=== Q method call references, any overload ==="
+          grep -RIn -B 12 -A 18 --include='*.smali' 'MainActivity;->Q(' decoded/smali* | head -n 2400 || true
+          echo "=== Theme import classes actually packaged ==="
+          find decoded/smali* -type f \( -name 'ThemeImportBridge.smali' -o -name 'JsonThemeImport.smali' \) -print
+          for f in $(find decoded/smali* -type f \( -name 'ThemeImportBridge.smali' -o -name 'JsonThemeImport.smali' \)); do echo "=== $f ==="; sed -n '1,260p' "$f"; done
+          echo "=== MainActivity Q method call flow and surrounding branches ==="
+          f=$(find decoded/smali* -path '*/su/happ/proxyutility/feature/main/MainActivity.smali' | head -n1)
+          grep -n -B 55 -A 145 'ThemeImportBridge;->tryImport' "$f" || true
+          echo "=== Runtime paste coroutine vs4 call targets ==="
+          grep -RIn -B 18 -A 30 --include='*.smali' 'Lvs4;->' decoded/smali* | head -n 1400 || true
