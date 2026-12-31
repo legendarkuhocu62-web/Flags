@@ -108,6 +108,34 @@ cls = f""".class public final {A}
     check-cast v3, Landroid/widget/ImageView;
     # btn_power_circle is decorative; btn_power and live labels are separate siblings.
     invoke-virtual {{v3, v2}}, Landroid/widget/ImageView;->setImageResource(I)V
+    # The ring is a decorative sibling declared after the native power button.
+    # Restore native controls above it so the glyph, status and touch target stay visible.
+    const-string v3, "btn_power"
+    const-string v4, "id"
+    invoke-virtual {{v0, v3, v4, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v3
+    invoke-virtual {{p0, v3}}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+    move-result-object v3
+    if-eqz v3, :status_labels
+    invoke-virtual {{v3}}, Landroid/view/View;->bringToFront()V
+    :status_labels
+    const-string v3, "btn_power_disconnect"
+    const-string v4, "id"
+    invoke-virtual {{v0, v3, v4, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v3
+    invoke-virtual {{p0, v3}}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+    move-result-object v3
+    if-eqz v3, :time_label
+    invoke-virtual {{v3}}, Landroid/view/View;->bringToFront()V
+    :time_label
+    const-string v3, "btn_power_connected_time"
+    const-string v4, "id"
+    invoke-virtual {{v0, v3, v4, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v3
+    invoke-virtual {{p0, v3}}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+    move-result-object v3
+    if-eqz v3, :cards
+    invoke-virtual {{v3}}, Landroid/view/View;->bringToFront()V
 
     :cards
     # Apply the extracted transparent shell to every native clickable server row.
