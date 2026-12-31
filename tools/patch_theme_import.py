@@ -114,8 +114,7 @@ smali = """.class public final Lsu/happ/proxyutility/plus/JsonThemeImport;
     invoke-interface {v1}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
     move-result-object v1
     const-string v2, "json_user"
-    invoke-virtual {p1}, Ljava/lang/String;->trim()Ljava/lang/String;
-    move-result-object v3
+    move-object v3, v0
     invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
     move-result-object v1
     const-string v2, "json"
