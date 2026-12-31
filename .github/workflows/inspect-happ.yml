@@ -544,3 +544,21 @@ jobs:
           sed -n '1,520p' jadx-out/sources/defpackage/as4.java || true
           echo "=== all references to as4 and import methods ==="
           grep -RInE --include='*.java' 'new as4|as4\(|getLastParseError|ImportResult' jadx-out/sources | head -n 1400 || true
+
+      - name: Trace MainViewModel clipboard coroutine and import dispatch
+        if: always()
+        run: |
+          echo "=== vs4 Java source and Smali ==="
+          find jadx-out/sources decoded/smali* -type f \( -name 'vs4.java' -o -name 'vs4.smali' \) -print -exec sed -n '1,900p' {} \;
+          echo "=== MainViewModel.N() source and Smali ==="
+          grep -n -B 8 -A 70 'public final void N()' jadx-out/sources/su/happ/proxyutility/feature/main/MainViewModel.java || true
+          f=$(find decoded/smali* -type f -path '*/su/happ/proxyutility/feature/main/MainViewModel.smali' -print -quit)
+          if [ -n "$f" ]; then line=$(grep -n '^.method .* N()V' "$f" | head -n1 | cut -d: -f1); [ -z "$line" ] || sed -n "${line},$((line+100))p" "$f"; fi
+          echo "=== All constructors and call sites of vs4 ==="
+          grep -RInE --include='*.java' 'new vs4|vs4\(' jadx-out/sources | head -n 500 || true
+          grep -RInE --include='*.smali' 'Lvs4;-><init>|Lvs4;' decoded/smali* | head -n 700 || true
+          echo "=== MainViewModel import entry methods O/Q/S/U ==="
+          grep -n -B 5 -A 140 -E 'public final Object (O|Q|S|U)\(' jadx-out/sources/su/happ/proxyutility/feature/main/MainViewModel.java | head -n 1800 || true
+          echo "=== Parser error UI origin and caller graph ==="
+          grep -RInE --include='*.java' 'Невалидная конфигурация JSON|invalid.*JSON|json.*invalid|dialog_subscription_update_msg_parsing_error' jadx-out/sources | head -n 500 || true
+          grep -RInE --include='*.smali' 'Невалидная конфигурация JSON|dialog_subscription_update_msg_parsing_error' decoded/smali* | head -n 500 || true
