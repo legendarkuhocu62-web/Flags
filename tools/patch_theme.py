@@ -417,7 +417,7 @@ if not IMPORT_ONLY:
     rule("config_group_description", 1, "disclosureSubHeaderTextColor")
     rule("config_group_expand_collapse", 2, "serverRowChevronColor")
     rule("config_group_refresh config_group_pin", 2, "subHeaderButtonColor")
-rule("config_group_ping", 2, "buttonTimerColor")
+    rule("config_group_ping", 2, "buttonTimerColor")
     rule("config_group_more", 2, "additionalOptionsButtonColor")
     rule("config_group_meta_info config_group_meta_info_layout config_group_meta_info_announce_layout", 0, "subscriptionInfoBackgroundColor")
     rule("config_group_meta_progress", 0, "subscriptionTrafficBackgroundColor")
