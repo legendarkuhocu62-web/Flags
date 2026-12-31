@@ -421,11 +421,12 @@ if not IMPORT_ONLY:
     rule("config_group_meta_info config_group_meta_info_layout config_group_meta_info_announce_layout", 0, "subscriptionInfoBackgroundColor")
     rule("config_group_meta_progress", 0, "subscriptionTrafficBackgroundColor")
     rule("traffic_count expire_text announce_text sub_info_text", 1, "subscriptionInfoTextColor")
-    rule("icon_web_page", 2, "profileWebPageIconColor")
+    rule("icon_web_page", 3, "profileWebPageIconColor")
     rule("icon_link", 2, "supportIconColor")
     rule("config_name", 1, "serverRowTitleTextColor")
     rule("config_description tv_config_affiliation_info", 1, "serverRowSubTitleTextColor")
     rule("btn_power_circle", 3, "elipseColors")
+    rule("tv_test_current_config", 1, "buttonColor")
     rule("config_edit", 2, "serverRowChevronColor")
     # Subtle separators and selected marker: subtitle color at 0x26 alpha.
     rule("config_activated", 0, "serverRowChevronColor")
@@ -1513,5 +1514,100 @@ if jp.exists():
     return-void
 .end method
 """)
+
+
+# 9. Rows are painted at the moment the adapter binds them (no flash of the subscription's own
+#    colors on a fast fling), plus the traffic bar.
+jp = root / "smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali"
+if jp.exists():
+    J = "Lsu/happ/proxyutility/plus/JsonPainter;"
+    T9 = "Lsu/happ/proxyutility/plus/JsonTheme;"
+    ad = one("ed8")
+    t = ad.read_text()
+    wrappers = ""
+    for name, args, regs in (("d", "Landroidx/recyclerview/widget/l;I", "p0, p1, p2"),
+                             ("e", "Landroidx/recyclerview/widget/l;ILjava/util/List;", "p0, p1, p2, p3")):
+        t, n = re.subn(r"(?m)^(\.method public final (?:bridge synthetic )?)" + name + r"\(" + re.escape(args) + r"\)V",
+                       lambda m: f".method private final {name}_orig({args})V", t)
+        assert n == 1, ("ed8", name)
+        wrappers += f"""
+.method public final {name}({args})V
+    .locals 1
+    invoke-direct {{{regs}}}, Led8;->{name}_orig({args})V
+    iget-object v0, p1, Landroidx/recyclerview/widget/l;->a:Landroid/view/View;
+    invoke-static {{v0}}, {J}->bound(Landroid/view/View;)V
+    return-void
+.end method
+"""
+    ad.write_text(t + wrappers)
+    move_to_classes3(ad)
+
+    t = jp.read_text()
+    t, n = re.subn(r"(\.method public paintNow\(\)V\s+\.locals \d+\n)",
+                   lambda m: m[1] + f"    sput-object p0, {J}->active:{J}\n", t)
+    assert n == 1
+    t, n = re.subn(r"( *)(invoke-direct \{p0, p1, v0\}, " + re.escape(J) + r"->rules\(Landroid/view/View;Ljava/lang/String;\)V\n)",
+                   lambda m: m[1] + m[2] + f"{m[1]}invoke-direct {{p0, p1, v0}}, {J}->traffic(Landroid/view/View;Ljava/lang/String;)V\n", t)
+    assert n == 1
+    t += f"""
+.method public static bound(Landroid/view/View;)V
+    .locals 2
+    sget-object v0, {J}->active:{J}
+    if-eqz v0, :done
+    :try_start
+    sget-object v1, {J}->painted:Ljava/util/WeakHashMap;
+    if-eqz v1, :walk
+    invoke-virtual {{v1}}, Ljava/util/WeakHashMap;->clear()V
+    :walk
+    invoke-direct {{v0, p0}}, {J}->walk(Landroid/view/View;)V
+    :try_end
+    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :fail
+    :done
+    return-void
+    :fail
+    move-exception v0
+    return-void
+.end method
+
+# traffic bar: track from the theme, filled part a soft grey instead of black
+.method private traffic(Landroid/view/View;Ljava/lang/String;)V
+    .locals 4
+    const-string v0, "pb_horizontal"
+    invoke-virtual {{v0, p2}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :done
+    instance-of v0, p1, Landroid/widget/ProgressBar;
+    if-eqz v0, :done
+    check-cast p1, Landroid/widget/ProgressBar;
+    iget-object v0, p0, {J}->json:Lorg/json/JSONObject;
+    const-string v1, "subscriptionTrafficBackgroundColor"
+    invoke-static {{v0, v1}}, {T9}->color(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/Long;
+    move-result-object v0
+    if-eqz v0, :done
+    invoke-virtual {{v0}}, Ljava/lang/Long;->longValue()J
+    move-result-wide v0
+    const/16 v2, 0x20
+    ushr-long/2addr v0, v2
+    long-to-int v0, v0
+    invoke-virtual {{p1}}, Landroid/widget/ProgressBar;->getProgressBackgroundTintList()Landroid/content/res/ColorStateList;
+    move-result-object v1
+    if-eqz v1, :set
+    invoke-virtual {{v1}}, Landroid/content/res/ColorStateList;->getDefaultColor()I
+    move-result v1
+    if-eq v1, v0, :done
+    :set
+    invoke-static {{v0}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+    move-result-object v0
+    invoke-virtual {{p1, v0}}, Landroid/widget/ProgressBar;->setProgressBackgroundTintList(Landroid/content/res/ColorStateList;)V
+    const v0, 0x40808080
+    invoke-static {{v0}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+    move-result-object v0
+    invoke-virtual {{p1, v0}}, Landroid/widget/ProgressBar;->setProgressTintList(Landroid/content/res/ColorStateList;)V
+    :done
+    return-void
+.end method
+"""
+    t = t.replace(".method public constructor <init>", f".field private static active:{J}\n\n.method public constructor <init>", 1)
+    jp.write_text(t)
 
 print("Theme patch applied")
