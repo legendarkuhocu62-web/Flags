@@ -2,11 +2,35 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
-# Deliberately leave MainActivity.N() untouched: ordinary clipboard/config paste
-# must continue through Happ's native parser. Theme JSON paste is not intercepted.
+main_candidates = list(root.glob("smali*/su/happ/proxyutility/feature/main/MainActivity.smali"))
+assert len(main_candidates) == 1, main_candidates
+main = main_candidates[0]
+src = main.read_text()
 
-out = root / "smali_classes3/su/happ/proxyutility/plus/JsonThemeImport.smali"
-out.parent.mkdir(parents=True, exist_ok=True)
+# Route only raw JSON text through the theme detector before Happ's native parser.
+# MainActivity.N(), which handles ordinary clipboard paste, is deliberately untouched.
+sig = ".method public final Q(Ljava/lang/String;ZLd91;)Ljava/lang/Object;"
+needle = """    if-nez p3, :cond_6
+
+    .line 61"""
+assert src.count(sig) == 1, "MainActivity.Q signature not found exactly once"
+assert src.count(needle) == 1, "Q raw-text insertion point changed"
+hook = """    if-nez p3, :cond_6
+
+    invoke-static {p0, p1}, Lsu/happ/proxyutility/plus/ThemeImportBridge;->tryImport(Landroid/app/Activity;Ljava/lang/String;)Z
+    move-result v1
+    if-eqz v1, :theme_import_continue
+    sget-object v1, Lx29;->a:Lx29;
+    return-object v1
+    :theme_import_continue
+
+    .line 61"""
+src = src.replace(needle, hook, 1)
+main.write_text(src)
+
+plus = root / "smali_classes3/su/happ/proxyutility/plus"
+plus.mkdir(parents=True, exist_ok=True)
+
 keys = [
     "backgroundGradientRotationAngle", "backgroundGradientColorIntensity", "backgroundColors",
     "serverRowBackgroundColor", "selectedServerRowColor", "subsHeaderColor", "buttonColor",
@@ -18,14 +42,26 @@ keys = [
     "backgroundImageType", "buttonImageType"
 ]
 checks = []
-for i, key in enumerate(keys):
-    checks += [
+for key in keys:
+    checks.extend([
         f'    const-string v2, "{key}"',
-        '    invoke-virtual {v0, v2}, Lorg/json/JSONObject;->has(Ljava/lang/String;)Z',
+        '    invoke-virtual {v1, v2}, Lorg/json/JSONObject;->has(Ljava/lang/String;)Z',
         '    move-result v2',
-        f'    if-nez v2, :valid'
-    ]
-checks_text = "\n".join(checks)
+        '    if-nez v2, :valid'
+    ])
+
+bridge = """ .class public final Lsu/happ/proxyutility/plus/ThemeImportBridge;
+.super Ljava/lang/Object;
+
+.method public static tryImport(Landroid/app/Activity;Ljava/lang/String;)Z
+    .locals 1
+    invoke-static {p0, p1}, Lsu/happ/proxyutility/plus/JsonThemeImport;->tryImport(Landroid/app/Activity;Ljava/lang/String;)Z
+    move-result v0
+    return v0
+.end method
+"""
+(plus / "ThemeImportBridge.smali").write_text(bridge.lstrip())
+
 smali = """.class public final Lsu/happ/proxyutility/plus/JsonThemeImport;
 .super Ljava/lang/Object;
 
@@ -46,11 +82,12 @@ smali = """.class public final Lsu/happ/proxyutility/plus/JsonThemeImport;
     invoke-virtual {v1, v2}, Lorg/json/JSONObject;->has(Ljava/lang/String;)Z
     move-result v2
     if-nez v2, :done
-    move-object v0, v1
-""" + checks_text + """
+""" + "\n".join(checks) + """
     goto :done
     :valid
-    const-string v2, "happ_plus_theme"\n    const/4 v3, 0x0\n    invoke-virtual {p0, v2, v3}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    const-string v2, "happ_plus_theme"
+    const/4 v3, 0x0
+    invoke-virtual {p0, v2, v3}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
     move-result-object v1
     invoke-interface {v1}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
     move-result-object v1
@@ -77,6 +114,6 @@ smali = """.class public final Lsu/happ/proxyutility/plus/JsonThemeImport;
     return v0
 .end method
 """
-out.write_text(smali)
-print("Theme JSON helper generated; native paste handler left unchanged.")
-print(f"Created {out}")
+(plus / "JsonThemeImport.smali").write_text(smali)
+print("Patched MainActivity.Q() through ThemeImportBridge; MainActivity.N() unchanged.")
+print("Generated JsonThemeImport and ThemeImportBridge.")
