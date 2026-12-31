@@ -10,6 +10,9 @@ on:
       - "tools/patch_theme.py"
       - "tools/patch_theme_import.py"
       - "tools/patch_theme_library.py"
+      - "tools/extract_neon_reference.py"
+      - "tools/patch_neon_assets.py"
+      - "тема 1 неон.jpg"
       - "tools/patch_crashlog.py"
       - "tools/theme_schema.json"
       - "tools/validate_theme.py"
@@ -45,7 +48,7 @@ jobs:
       - name: Install inspection tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y openjdk-17-jre-headless
+          sudo apt-get install -y openjdk-17-jre-headless python3-opencv python3-pil
           curl -L --fail https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_2.12.1.jar -o apktool.jar
           curl -L --fail https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip -o jadx.zip
           unzip -q jadx.zip -d jadx
@@ -332,6 +335,20 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      - name: Extract Neon reference layers
+        run: |
+          python3 tools/extract_neon_reference.py "тема 1 неон.jpg" theme-assets/neon
+          test -s theme-assets/neon/background.png
+          test -s theme-assets/neon/power_button.png
+
+      - name: Upload Neon reference layers
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-reference-layers
+          path: theme-assets/neon/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Patch Happ+ features
         run: |
           MAIN_ACTIVITY=$(find decoded/smali* -path '*/su/happ/proxyutility/feature/main/MainActivity.smali' -print -quit)
@@ -344,6 +361,7 @@ jobs:
           python3 tools/patch_theme.py decoded
           python3 tools/patch_theme_import.py decoded
           python3 tools/patch_theme_library.py decoded
+          python3 tools/patch_neon_assets.py decoded theme-assets/neon
           python3 tools/patch_crashlog.py decoded
           # Re-resolve the file after patchers: a patch may move/create Smali
           # files in another smali_classesN directory. Compare the same class,
