@@ -240,7 +240,7 @@ cls = f""".class public final {A}
     const-string v3, "id"
     invoke-virtual {v0, v2, v3, v1}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
-    invoke-static {v4, v3}, Lsu/happ.proxyutility/plus/NeonAssets;->clearBackgroundById(Landroid/view/View;I)V
+    invoke-static {v4, v3}, Lsu/happ/proxyutility/plus/NeonAssets;->clearBackgroundById(Landroid/view/View;I)V
     :done
     :try_end
     .catch Ljava/lang/Exception; {:try_start .. :try_end} :failed
