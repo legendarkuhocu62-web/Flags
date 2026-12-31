@@ -13,6 +13,8 @@ on:
       - "tools/theme_schema.json"
       - "tools/validate_theme.py"
       - "tools/testdata/**"
+      - "tools/extract_neon_assets.py"
+      - "тема 1 неон.jpg"
 
 permissions:
   contents: read
@@ -23,6 +25,19 @@ jobs:
     steps:
       - name: Checkout patch scripts
         uses: actions/checkout@v4
+
+      - name: Extract Neon reference layers (preview only)
+        run: |
+          python3 -m pip install --disable-pip-version-check pillow numpy opencv-python-headless
+          python3 tools/extract_neon_assets.py "тема 1 неон.jpg" theme-assets/neon
+
+      - name: Upload Neon layer preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-theme-layer-preview
+          path: theme-assets/neon/
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Validate reference iOS theme JSON
         run: |
