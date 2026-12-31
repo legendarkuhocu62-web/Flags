@@ -118,7 +118,7 @@ cls = f""".class public final {A}
     const-string v3, "drawable"
     invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v2
-    const-string v3, "config_name"
+    const-string v3, "config_card"
     const-string v4, "id"
     invoke-virtual {{v0, v3, v4, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
@@ -146,19 +146,15 @@ cls = f""".class public final {A}
     return-void
 .end method
 
-# Locate each native server-name TextView and skin only its parent row surface.
+# Locate the actual RoundableLayout card surface (config_card), not its
+# inner text container. This preserves the native row contents and click target.
 .method private static skinServerRows(Landroid/view/View;II)V
     .locals 5
     if-eqz p0, :done
     invoke-virtual {{p0}}, Landroid/view/View;->getId()I
     move-result v0
     if-ne v0, p1, :children
-    invoke-virtual {{p0}}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
-    move-result-object v1
-    instance-of v0, v1, Landroid/view/View;
-    if-eqz v0, :children
-    check-cast v1, Landroid/view/View;
-    invoke-virtual {{v1, p2}}, Landroid/view/View;->setBackgroundResource(I)V
+    invoke-virtual {{p0, p2}}, Landroid/view/View;->setBackgroundResource(I)V
     :children
     instance-of v0, p0, Landroid/view/ViewGroup;
     if-eqz v0, :done
