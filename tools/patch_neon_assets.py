@@ -192,11 +192,11 @@ cls = f""".class public final {A}
     move-result-object v1
     const-string v2, "neon_server_card_1"
     const-string v3, "drawable"
-    invoke-virtual {v0, v2, v3, v1}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v2
     const-string v3, "cl_config"
     const-string v4, "id"
-    invoke-virtual {v0, v3, v4, v1}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    invoke-virtual {{v0, v3, v4, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
     if-eqz v2, :subscription
     if-eqz v3, :subscription
@@ -204,15 +204,15 @@ cls = f""".class public final {A}
     move-result-object v4
     invoke-virtual {{v4}}, Landroid/view/Window;->getDecorView()Landroid/view/View;
     move-result-object v4
-    invoke-static {v4, v3, v2}, Lsu/happ/proxyutility/plus/NeonAssets;->skinServerRows(Landroid/view/View;II)V
+    invoke-static {{v4, v3, v2}}, Lsu/happ/proxyutility/plus/NeonAssets;->skinServerRows(Landroid/view/View;II)V
     :subscription
     const-string v2, "neon_subscription_card"
     const-string v3, "drawable"
-    invoke-virtual {v0, v2, v3, v1}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v2
     const-string v3, "config_group_collapsed_part"
     const-string v4, "id"
-    invoke-virtual {v0, v3, v4, v1}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    invoke-virtual {{v0, v3, v4, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
     if-eqz v2, :done
     if-eqz v3, :done
@@ -220,27 +220,27 @@ cls = f""".class public final {A}
     move-result-object v4
     invoke-virtual {{v4}}, Landroid/view/Window;->getDecorView()Landroid/view/View;
     move-result-object v4
-    invoke-static {v4, v3, v2}, Lsu/happ/proxyutility/plus/NeonAssets;->skinServerRows(Landroid/view/View;II)V
+    invoke-static {{v4, v3, v2}}, Lsu/happ/proxyutility/plus/NeonAssets;->skinServerRows(Landroid/view/View;II)V
     const-string v2, "config_group_meta_info"
     const-string v3, "id"
-    invoke-virtual {v0, v2, v3, v1}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
-    invoke-static {v4, v3}, Lsu/happ/proxyutility/plus/NeonAssets;->clearBackgroundById(Landroid/view/View;I)V
+    invoke-static {{v4, v3}}, Lsu/happ/proxyutility/plus/NeonAssets;->clearBackgroundById(Landroid/view/View;I)V
     const-string v2, "config_group_meta_info_layout"
     const-string v3, "id"
-    invoke-virtual {v0, v2, v3, v1}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
-    invoke-static {v4, v3}, Lsu/happ/proxyutility/plus/NeonAssets;->clearBackgroundById(Landroid/view/View;I)V
+    invoke-static {{v4, v3}}, Lsu/happ/proxyutility/plus/NeonAssets;->clearBackgroundById(Landroid/view/View;I)V
     const-string v2, "config_group_meta_info_announce_layout"
     const-string v3, "id"
-    invoke-virtual {v0, v2, v3, v1}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
-    invoke-static {v4, v3}, Lsu/happ/proxyutility/plus/NeonAssets;->clearBackgroundById(Landroid/view/View;I)V
+    invoke-static {{v4, v3}}, Lsu/happ/proxyutility/plus/NeonAssets;->clearBackgroundById(Landroid/view/View;I)V
     const-string v2, "config_group_meta_progress"
     const-string v3, "id"
-    invoke-virtual {v0, v2, v3, v1}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
-    invoke-static {v4, v3}, Lsu/happ/proxyutility/plus/NeonAssets;->clearBackgroundById(Landroid/view/View;I)V
+    invoke-static {{v4, v3}}, Lsu/happ/proxyutility/plus/NeonAssets;->clearBackgroundById(Landroid/view/View;I)V
     :done
     :try_end
     .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :failed
@@ -249,7 +249,7 @@ cls = f""".class public final {A}
     move-exception v0
     const-string v1, "ThemeArt"
     const-string v2, "Delayed Neon card skin failed"
-    invoke-static {v1, v2, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    invoke-static {{v1, v2, v0}}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
     return-void
 .end method
 
