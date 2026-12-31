@@ -562,3 +562,20 @@ jobs:
           echo "=== Parser error UI origin and caller graph ==="
           grep -RInE --include='*.java' 'Невалидная конфигурация JSON|invalid.*JSON|json.*invalid|dialog_subscription_update_msg_parsing_error' jadx-out/sources | head -n 500 || true
           grep -RInE --include='*.smali' 'Невалидная конфигурация JSON|dialog_subscription_update_msg_parsing_error' decoded/smali* | head -n 500 || true
+
+      - name: Trace MainActivity.L actual clipboard import path
+        if: always()
+        run: |
+          echo "=== MainActivity.L Java declaration and surrounding methods ==="
+          grep -n -B 18 -A 240 -E 'Object L\\(| L\\(java.lang.String|public final Object L' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java | head -n 1800 || true
+          echo "=== MainActivity.L Smali exact body ==="
+          f=$(find decoded/smali* -type f -path '*/su/happ/proxyutility/feature/main/MainActivity.smali' -print -quit)
+          if [ -n "$f" ]; then
+            grep -n '^.method .* L(' "$f" | head -n 20
+            line=$(grep -n '^.method .* L(' "$f" | head -n1 | cut -d: -f1)
+            [ -z "$line" ] || sed -n "${line},$((line+900))p" "$f"
+          fi
+          echo "=== All MainActivity.L invocations from clipboard handlers ==="
+          grep -RIn -B 18 -A 32 --include='*.smali' 'MainActivity;->L(' decoded/smali* | head -n 1500 || true
+          echo "=== MainActivity.L parser result calls ==="
+          grep -n -B 18 -A 35 -E 'MainActivity;->J\(|Lsu/happ/proxyutility/plus/ThemeImportBridge;|Llf3;->' "$f" | head -n 1000 || true
