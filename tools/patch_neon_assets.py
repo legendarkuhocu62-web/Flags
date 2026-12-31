@@ -99,11 +99,11 @@ cls = f""".class public final {A}
 main = list(root.glob("smali*/su/happ/proxyutility/feature/main/MainActivity.smali"))
 assert len(main) == 1, "Expected exactly one MainActivity Smali"
 s = main[0].read_text()
-pattern = re.compile(r"(?m)^(\\s*)invoke-static \\{([vp]\\d+)\\}, " + re.escape(T) + r"->attach\\(Landroid/app/Activity;\\)V$")
+pattern = re.compile(r"(?m)^(\s*)invoke-static \{([vp]\d+)\}, " + re.escape(T) + r"->attach\(Landroid/app/Activity;\)V$")
 matches = list(pattern.finditer(s))
 assert len(matches) == 1, "ThemeLib.attach hook not found exactly once"
 m = matches[0]
-replacement = m.group(0) + f"\\n{m.group(1)}invoke-static {{{m.group(2)}}}, {A}->apply(Landroid/app/Activity;)V"
+replacement = m.group(0) + f"\n{m.group(1)}invoke-static {{{m.group(2)}}}, {A}->apply(Landroid/app/Activity;)V"
 s = s[:m.start()] + replacement + s[m.end():]
 main[0].write_text(s)
 print("Neon reference artwork installed; native power control and other views remain native.")
