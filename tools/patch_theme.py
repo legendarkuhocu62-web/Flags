@@ -416,7 +416,8 @@ if not IMPORT_ONLY:
     rule("config_group_name", 1, "disclosureHeaderTextColor")
     rule("config_group_description", 1, "disclosureSubHeaderTextColor")
     rule("config_group_expand_collapse", 2, "serverRowChevronColor")
-    rule("config_group_refresh config_group_ping config_group_pin", 2, "subHeaderButtonColor")
+    rule("config_group_refresh config_group_pin", 2, "subHeaderButtonColor")
+rule("config_group_ping", 2, "buttonTimerColor")
     rule("config_group_more", 2, "additionalOptionsButtonColor")
     rule("config_group_meta_info config_group_meta_info_layout config_group_meta_info_announce_layout", 0, "subscriptionInfoBackgroundColor")
     rule("config_group_meta_progress", 0, "subscriptionTrafficBackgroundColor")
@@ -426,7 +427,7 @@ if not IMPORT_ONLY:
     rule("config_name", 1, "serverRowTitleTextColor")
     rule("config_description tv_config_affiliation_info", 1, "serverRowSubTitleTextColor")
     rule("btn_power_circle", 3, "elipseColors")
-    rule("tv_test_current_config", 1, "buttonColor")
+    rule("tv_test_current_config", 1, "buttonTimerColor")
     rule("config_edit", 2, "serverRowChevronColor")
     # Subtle separators and selected marker: subtitle color at 0x26 alpha.
     rule("config_activated", 0, "serverRowChevronColor")
