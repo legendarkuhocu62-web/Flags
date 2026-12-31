@@ -61,7 +61,28 @@ cls = f""".class public final {A}
     const-string v4, "id"
     invoke-virtual {{v0, v3, v4, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
+    const-string v4, "ThemeArt"
+    const-string v5, "Neon active: graphic preset matched"
+    invoke-static {{v4, v5}}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+    if-eqz v2, :power
     invoke-virtual {{p0, v3}}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+    move-result-object v3
+    if-eqz v3, :content_fallback
+    invoke-virtual {{v3, v2}}, Landroid/view/View;->setBackgroundResource(I)V
+    goto :power
+    :content_fallback
+    # Match JsonPainter: use the first child of android.R.id.content as the screen root.
+    const v3, 0x1020002
+    invoke-virtual {{p0, v3}}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+    move-result-object v3
+    instance-of v4, v3, Landroid/view/ViewGroup;
+    if-eqz v4, :power
+    check-cast v3, Landroid/view/ViewGroup;
+    invoke-virtual {{v3}}, Landroid/view/ViewGroup;->getChildCount()I
+    move-result v4
+    if-lez v4, :power
+    const/4 v4, 0x0
+    invoke-virtual {{v3, v4}}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
     move-result-object v3
     if-eqz v3, :power
     invoke-virtual {{v3, v2}}, Landroid/view/View;->setBackgroundResource(I)V
@@ -71,6 +92,10 @@ cls = f""".class public final {A}
     const-string v3, "drawable"
     invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v2
+    const-string v3, "ThemeArt"
+    const-string v4, "Neon power artwork lookup"
+    invoke-static {{v3, v4}}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+    if-eqz v2, :text_style
     const-string v3, "btn_power_circle"
     const-string v4, "id"
     invoke-virtual {{v0, v3, v4, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
