@@ -45,6 +45,19 @@ rgba = cv2.cvtColor(src, cv2.COLOR_BGR2RGBA)
 rgba[:, :, 3] = alpha
 Image.fromarray(rgba).save(OUT / "power_rings.png")
 
+# Opaque black button face, isolated from the screenshot so the native power
+# glyph and status text can remain live Android views above this layer.
+# Keep the disc just inside the innermost neon ring; antialias only its edge.
+face_radius = 106.0
+face_distance = np.sqrt(((xx-cx)/sx)**2 + ((yy-cy)/sy)**2)
+face_alpha = np.clip((face_radius + 1.0 - face_distance) * 255.0, 0, 255).astype(np.uint8)
+face = np.zeros((h, w, 4), dtype=np.uint8)
+face[:, :, 0] = 3
+face[:, :, 1] = 3
+face[:, :, 2] = 6
+face[:, :, 3] = face_alpha
+Image.fromarray(face, "RGBA").save(OUT / "power_face.png")
+
 # Reconstruct wallpaper where the screenshot contains foreground UI.
 mask = np.zeros((h, w), dtype=np.uint8)
 def box(mask_, x1, y1, x2, y2):
@@ -109,15 +122,18 @@ Image.fromarray(cv2.cvtColor(edges, cv2.COLOR_GRAY2RGB)).save(OUT / "edge_map.pn
 
 bg = Image.open(OUT / "background.png").convert("RGBA")
 rings = Image.open(OUT / "power_rings.png").convert("RGBA")
-Image.alpha_composite(bg, rings).save(OUT / "preview.png")
+face_layer = Image.open(OUT / "power_face.png").convert("RGBA")
+with_face = Image.alpha_composite(bg, face_layer)
+Image.alpha_composite(with_face, rings).save(OUT / "preview.png")
 meta = {
     "source": SOURCE.name, "width": w, "height": h,
-    "layers": ["background.png", "power_rings.png", "server_card_shells.png"],
+    "layers": ["background.png", "power_face.png", "power_rings.png", "server_card_shells.png"],
     "server_card_shells": shell_meta,
     "inspection_crops": ["crop_top_controls.png", "crop_power_button.png",
                          "crop_section_header.png", "crop_subscription_cards.png",
                          "crop_server_cards.png", "edge_map.png"],
-    "note": "Inspection pack only. Card shells are clean sampled shapes; no APK integration."
+    "power_face": {"file": "power_face.png", "center_672x1440": [337, 380], "radius": 106, "fill_rgb": [3, 3, 6], "opaque": true},
+    "note": "Inspection pack only. Power face is an opaque black disc; native glyph/status remain live UI. No APK integration."
 }
 (OUT / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n")
 print(f"Generated Neon inspection pack at {OUT} ({w}x{h})")
