@@ -1147,6 +1147,18 @@ f.write_text(f.read_text() + f"""
 .method public static rowBackground(Landroid/view/View;I)V
 .locals 5
 :try_start
+invoke-virtual {{p0}}, Landroid/view/View;->getContext()Landroid/content/Context;
+move-result-object v0
+invoke-static {{v0}}, {T}->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+move-result-object v0
+const-string v1, "mode"
+const-string v2, "json"
+invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+move-result-object v0
+const-string v1, "graphic"
+invoke-virtual {{v1, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+move-result v0
+if-nez v0, :original
 invoke-virtual {{p0}}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
 move-result-object v0
 invoke-virtual {{v0, p1}}, Landroid/content/res/Resources;->getResourceEntryName(I)Ljava/lang/String;
@@ -1584,7 +1596,24 @@ if jp.exists():
     assert n == 1
     t += f"""
 .method public static bound(Landroid/view/View;)V
-    .locals 2
+    .locals 3
+    invoke-virtual {{p0}}, Landroid/view/View;->getContext()Landroid/content/Context;
+    move-result-object v0
+    const-string v1, "happ_plus_theme"
+    const/4 v2, 0x0
+    invoke-virtual {{v0, v1, v2}}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    move-result-object v0
+    const-string v1, "mode"
+    const-string v2, "json"
+    invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    const-string v2, "graphic"
+    invoke-virtual {{v2, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :json_mode
+    # graphic-bound-hook
+    return-void
+    :json_mode
     sget-object v0, {J}->active:{J}
     if-eqz v0, :done
     :try_start
