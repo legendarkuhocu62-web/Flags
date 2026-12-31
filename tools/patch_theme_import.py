@@ -125,12 +125,10 @@ smali = """.class public final Lsu/happ/proxyutility/plus/JsonThemeImport;
     invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
     move-result-object v1
     invoke-interface {v1}, Landroid/content/SharedPreferences$Editor;->apply()V
-    const-string v1, "Тема сохранена"
-    const/4 v2, 0x1
-    invoke-static {p0, v1, v2}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
-    move-result-object v1
-    invoke-virtual {v1}, Landroid/widget/Toast;->show()V
-    invoke-virtual {p0}, Landroid/app/Activity;->recreate()V
+    new-instance v1, Lsu/happ/proxyutility/plus/ThemeImportUiRunnable;
+    const-string v2, "Тема сохранена"
+    invoke-direct {v1, p0, v2}, Lsu/happ/proxyutility/plus/ThemeImportUiRunnable;-><init>(Landroid/app/Activity;Ljava/lang/String;)V
+    invoke-virtual {p0, v1}, Landroid/app/Activity;->runOnUiThread(Ljava/lang/Runnable;)V
     const/4 v4, 0x1
     :done
     :try_end
@@ -138,10 +136,42 @@ smali = """.class public final Lsu/happ/proxyutility/plus/JsonThemeImport;
     return v4
     :failed
     move-exception v0
+    const-string v1, "ThemeImport"
+    const-string v2, "import failed"
+    invoke-static {v1, v2, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
     const/4 v0, 0x0
     return v0
 .end method
 """
 (plus / "JsonThemeImport.smali").write_text(smali)
-print("Patched MainActivity.L() and actual MainActivity.Q() paste/import entry through ThemeImportBridge.")
-print("Generated JsonThemeImport and ThemeImportBridge.")
+
+ui = """.class public final Lsu/happ/proxyutility/plus/ThemeImportUiRunnable;
+.super Ljava/lang/Object;
+.implements Ljava/lang/Runnable;
+
+.field private final activity:Landroid/app/Activity;
+.field private final message:Ljava/lang/String;
+
+.method public constructor <init>(Landroid/app/Activity;Ljava/lang/String;)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, Lsu/happ/proxyutility/plus/ThemeImportUiRunnable;->activity:Landroid/app/Activity;
+    iput-object p2, p0, Lsu/happ/proxyutility/plus/ThemeImportUiRunnable;->message:Ljava/lang/String;
+    return-void
+.end method
+
+.method public run()V
+    .locals 3
+    iget-object v0, p0, Lsu/happ/proxyutility/plus/ThemeImportUiRunnable;->activity:Landroid/app/Activity;
+    iget-object v1, p0, Lsu/happ/proxyutility/plus/ThemeImportUiRunnable;->message:Ljava/lang/String;
+    const/4 v2, 0x1
+    invoke-static {v0, v1, v2}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
+    move-result-object v1
+    invoke-virtual {v1}, Landroid/widget/Toast;->show()V
+    invoke-virtual {v0}, Landroid/app/Activity;->recreate()V
+    return-void
+.end method
+"""
+(plus / "ThemeImportUiRunnable.smali").write_text(ui)
+print("Generated UI-thread runnable for Toast and Activity.recreate().")
+print("Import failures are logged with Log.e(ThemeImport, import failed, exception).")
