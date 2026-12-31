@@ -186,9 +186,9 @@ cls = f""".class public final {A}
 .method public static refreshCards(Landroid/app/Activity;)V
     .locals 7
     :try_start
-    invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+    invoke-virtual {{p0}}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
     move-result-object v0
-    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    invoke-virtual {{p0}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
     move-result-object v1
     const-string v2, "neon_server_card_1"
     const-string v3, "drawable"
@@ -200,9 +200,9 @@ cls = f""".class public final {A}
     move-result v3
     if-eqz v2, :subscription
     if-eqz v3, :subscription
-    invoke-virtual {p0}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+    invoke-virtual {{p0}}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
     move-result-object v4
-    invoke-virtual {v4}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+    invoke-virtual {{v4}}, Landroid/view/Window;->getDecorView()Landroid/view/View;
     move-result-object v4
     invoke-static {v4, v3, v2}, Lsu/happ/proxyutility/plus/NeonAssets;->skinServerRows(Landroid/view/View;II)V
     :subscription
@@ -216,9 +216,9 @@ cls = f""".class public final {A}
     move-result v3
     if-eqz v2, :done
     if-eqz v3, :done
-    invoke-virtual {p0}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+    invoke-virtual {{p0}}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
     move-result-object v4
-    invoke-virtual {v4}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+    invoke-virtual {{v4}}, Landroid/view/Window;->getDecorView()Landroid/view/View;
     move-result-object v4
     invoke-static {v4, v3, v2}, Lsu/happ/proxyutility/plus/NeonAssets;->skinServerRows(Landroid/view/View;II)V
     const-string v2, "config_group_meta_info"
@@ -243,7 +243,7 @@ cls = f""".class public final {A}
     invoke-static {v4, v3}, Lsu/happ/proxyutility/plus/NeonAssets;->clearBackgroundById(Landroid/view/View;I)V
     :done
     :try_end
-    .catch Ljava/lang/Exception; {:try_start .. :try_end} :failed
+    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :failed
     return-void
     :failed
     move-exception v0
