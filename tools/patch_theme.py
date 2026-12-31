@@ -428,7 +428,7 @@ if not IMPORT_ONLY:
     rule("btn_power_circle", 3, "elipseColors")
     rule("config_edit", 2, "serverRowChevronColor")
     # Subtle separators and selected marker: subtitle color at 0x26 alpha.
-    rule("divider_top divider_middle divider_bottom config_activated", 4, "serverRowSubTitleTextColor")
+    rule("divider_top divider_middle divider_bottom", 4, "serverRowSubTitleTextColor")
     
     body = ""
     for i, (n, kind, key) in enumerate(RULES):
@@ -1298,6 +1298,82 @@ if jt.exists():
     return-object v0
 .end method
 """
+    jt.write_text(t)
+
+print("Theme patch applied")
+
+# 6. Performance and server cards.
+T6 = "Lsu/happ/proxyutility/plus/JsonTheme;"
+jp = root / "smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali"
+jt = root / "smali_classes3/su/happ/proxyutility/plus/JsonTheme.smali"
+if jp.exists() and jt.exists():
+    # walk the screen only on layout and scroll, never on every frame (ping/connect animate constantly)
+    t = jp.read_text()
+    for old, new in (("Landroid/view/ViewTreeObserver$OnPreDrawListener;", "Landroid/view/ViewTreeObserver$OnScrollChangedListener;"),
+                     ("->addOnPreDrawListener(", "->addOnScrollChangedListener(")):
+        assert old in t, old
+        t = t.replace(old, new)
+    t, n = re.subn(r"\.method public onPreDraw\(\)Z.*?\.end method",
+                   """.method public onScrollChanged()V
+    .locals 0
+    invoke-virtual {p0}, Lsu/happ/proxyutility/plus/JsonPainter;->onGlobalLayout()V
+    return-void
+.end method""", t, flags=re.S)
+    assert n == 1
+    jp.write_text(t)
+
+    t = jt.read_text()
+    # parse each color string and the theme JSON once, not for every view and every row bind
+    t, n = re.subn(r"\.method public static parse\(Ljava/lang/String;\)", ".method private static parseRaw(Ljava/lang/String;)", t)
+    assert n == 1
+    # card color must be a real background: a tint over the transparent row drawable is invisible
+    a = re.search(r"\.method public static rowBackground\(", t).start()
+    b = t.index(".end method", a)
+    body = t[a:b]
+    body, n = re.subn(r"invoke-static \{v0\}, Landroid/content/res/ColorStateList;->valueOf\(I\)Landroid/content/res/ColorStateList;\s+move-result-object v0\s+invoke-virtual \{p0, v0\}, Landroid/view/View;->setBackgroundTintList\(Landroid/content/res/ColorStateList;\)V",
+                      "invoke-virtual {p0, v0}, Landroid/view/View;->setBackgroundColor(I)V", body)
+    assert n == 1, "rowBackground changed"
+    body, n = re.subn(r"new-instance v2, Lorg/json/JSONObject;\s+invoke-direct \{v2, v1\}, Lorg/json/JSONObject;-><init>\(Ljava/lang/String;\)V",
+                      f"invoke-static {{v1}}, {T6}->json(Ljava/lang/String;)Lorg/json/JSONObject;\n    move-result-object v2", body)
+    assert n == 1
+    t = t[:a] + body + t[b:]
+    t += f"""
+.method public static parse(Ljava/lang/String;)Ljava/lang/Long;
+    .locals 2
+    sget-object v0, {T6}->colors:Ljava/util/HashMap;
+    if-nez v0, :has
+    new-instance v0, Ljava/util/HashMap;
+    invoke-direct {{v0}}, Ljava/util/HashMap;-><init>()V
+    sput-object v0, {T6}->colors:Ljava/util/HashMap;
+    :has
+    invoke-virtual {{v0, p0}}, Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+    move-result-object v1
+    check-cast v1, Ljava/lang/Long;
+    if-nez v1, :done
+    invoke-static {{p0}}, {T6}->parseRaw(Ljava/lang/String;)Ljava/lang/Long;
+    move-result-object v1
+    invoke-virtual {{v0, p0, v1}}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    :done
+    return-object v1
+.end method
+
+.method private static json(Ljava/lang/String;)Lorg/json/JSONObject;
+    .locals 2
+    sget-object v0, {T6}->lastText:Ljava/lang/String;
+    invoke-virtual {{p0, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :fresh
+    sget-object v0, {T6}->lastJson:Lorg/json/JSONObject;
+    return-object v0
+    :fresh
+    new-instance v0, Lorg/json/JSONObject;
+    invoke-direct {{v0, p0}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
+    sput-object v0, {T6}->lastJson:Lorg/json/JSONObject;
+    sput-object p0, {T6}->lastText:Ljava/lang/String;
+    return-object v0
+.end method
+"""
+    t = t.replace(".super Ljava/lang/Object;\n", ".super Ljava/lang/Object;\n\n.field private static colors:Ljava/util/HashMap;\n.field private static lastText:Ljava/lang/String;\n.field private static lastJson:Lorg/json/JSONObject;\n", 1)
     jt.write_text(t)
 
 print("Theme patch applied")
