@@ -22,6 +22,22 @@ hook = """    invoke-static {p0, p1}, Lsu/happ/proxyutility/plus/ThemeImportBrid
     :theme_import_continue
     invoke-virtual/range {v2 .. v10}, Lsu/happ/proxyutility/feature/main/MainActivity;->K(Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;ZLb91;)Ljava/lang/Object;"""
 src = src.replace(needle, hook, 1)
+
+# The actual paste/import coroutine also dispatches through Q(String, boolean,
+# continuation). Hook that entry point as well: L() is a different subscription
+# update path and is not sufficient to catch the + / clipboard import flow.
+q_sig = ".method public final Q(Ljava/lang/String;ZLd91;)Ljava/lang/Object;"
+assert src.count(q_sig) == 1, "MainActivity.Q import entry not found exactly once"
+q_start = src.index(q_sig)
+q_locals_end = src.index("\n", src.index(".locals ", q_start))
+q_hook = """
+    invoke-static {p0, p1}, Lsu/happ/proxyutility/plus/ThemeImportBridge;->tryImport(Landroid/app/Activity;Ljava/lang/String;)Z
+    move-result v0
+    if-eqz v0, :theme_import_q_continue
+    sget-object v0, Lx29;->a:Lx29;
+    return-object v0
+    :theme_import_q_continue"""
+src = src[:q_locals_end + 1] + q_hook + src[q_locals_end + 1:]
 main.write_text(src)
 
 plus = root / "smali_classes3/su/happ/proxyutility/plus"
@@ -67,6 +83,16 @@ smali = """.class public final Lsu/happ/proxyutility/plus/JsonThemeImport;
     if-eqz p1, :done
     :try_start
     invoke-virtual {p1}, Ljava/lang/String;->trim()Ljava/lang/String;
+    move-result-object v0
+    # Clipboard providers sometimes HTML-escape square brackets; normalize
+    # those two entities before JSONObject parsing.
+    const-string v1, "&#91;"
+    const-string v2, "["
+    invoke-virtual {v0, v1, v2}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "&#93;"
+    const-string v2, "]"
+    invoke-virtual {v0, v1, v2}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
     move-result-object v0
     new-instance v1, Lorg/json/JSONObject;
     invoke-direct {v1, v0}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
@@ -118,5 +144,5 @@ smali = """.class public final Lsu/happ/proxyutility/plus/JsonThemeImport;
 .end method
 """
 (plus / "JsonThemeImport.smali").write_text(smali)
-print("Patched MainActivity.Q() through ThemeImportBridge; MainActivity.N() unchanged.")
+print("Patched MainActivity.L() and actual MainActivity.Q() paste/import entry through ThemeImportBridge.")
 print("Generated JsonThemeImport and ThemeImportBridge.")
