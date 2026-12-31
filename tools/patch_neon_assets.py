@@ -356,19 +356,19 @@ cls = f""".class public final {A}
     invoke-direct {{v1}}, Lorg/json/JSONObject;-><init>()V
     const-string v2, "buttonTimerColor"
     const-string v3, "#48E9FF"
-    invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+    invoke-virtual {{v1, v2, v3}}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
     move-result-object v1
     const-string v2, "disclosureHeaderTextColor"
     const-string v3, "#A77BFF"
-    invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+    invoke-virtual {{v1, v2, v3}}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
     move-result-object v1
     const-string v2, "disclosureSubHeaderTextColor"
     const-string v3, "#79B9E8"
-    invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+    invoke-virtual {{v1, v2, v3}}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
     move-result-object v1
     const-string v2, "subscriptionInfoTextColor"
     const-string v3, "#6FD7FF"
-    invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+    invoke-virtual {{v1, v2, v3}}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
     move-result-object v2
     const-string v1, "btn_power_disconnect"
     const-string v3, "buttonTimerColor"
