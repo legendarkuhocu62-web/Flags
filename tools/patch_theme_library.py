@@ -1,7 +1,6 @@
 # Theme library, stage 1. Run AFTER patch_theme.py and patch_theme_import.py (before patch_crashlog.py is fine too):
 #   python3 tools/patch_theme_library.py decoded
-# A graphic theme is a built-in JSON preset for the existing theme painter, marked "happPreset".
-# Importing your own JSON replaces it (JSON mode); the last own JSON is kept in "user_json".
+# Graphic themes use an independent persisted theme id and palette data. JSON import remains separate.
 from pathlib import Path
 import json, re, sys
 
@@ -318,7 +317,7 @@ for n_, y in enumerate((123, 142, 161, 180)):
     .locals 3
     invoke-direct {{p0}}, {L}->prefs()Landroid/content/SharedPreferences;
     move-result-object v0
-    const-string v1, "graphic_json"
+    const-string v1, "graphic_theme_id"
     const-string v2, ""
     invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     move-result-object v0
@@ -429,11 +428,9 @@ for n_, y in enumerate((123, 142, 161, 180)):
     const/4 v4, 0x2
     if-ne p1, v4, :return_json
     iget v4, p0, {L}->n:I
-    invoke-static {{v4}}, {L}->preset(I)Ljava/lang/String;
+    invoke-static {{v4}}, {L}->id(I)Ljava/lang/String;
     move-result-object v2
-    const-string v3, "graphic_json"
-    invoke-interface {{v1, v3, v2}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
-    const-string v3, "json"
+    const-string v3, "graphic_theme_id"
     invoke-interface {{v1, v3, v2}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
     const-string v3, "mode"
     const-string v4, "graphic"
@@ -650,5 +647,5 @@ for n_, y in enumerate((123, 142, 161, 180)):
     return-void
 .end method
 
-""" + table("preset", [t[2] for t in THEMES]) + table("ru", [t[0] for t in THEMES]) + table("en", [t[1] for t in THEMES]))
+""" + table("preset", [t[2] for t in THEMES]) + table("id", [r.split("|")[0] for r in RAW.strip().splitlines()]) + table("ru", [t[0] for t in THEMES]) + table("en", [t[1] for t in THEMES]))
 print("Theme library patch applied: %d themes" % len(THEMES))
