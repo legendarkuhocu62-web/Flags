@@ -529,14 +529,6 @@ for n_, y in enumerate((123, 142, 161, 180)):
     invoke-direct {{p0, v2, v3}}, {L}->text(Ljava/lang/String;I)Landroid/widget/TextView;
     move-result-object v2
     invoke-virtual {{v1, v2}}, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
-    const-string v2, "\\u041c\\u043e\\u0451 JSON-\\u043e\\u0444\\u043e\\u0440\\u043c\\u043b\\u0435\\u043d\\u0438\\u0435"
-    const-string v3, "My JSON style"
-    invoke-direct {{p0, v2, v3}}, {L}->tr(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v2
-    const/4 v3, 0x4
-    invoke-direct {{p0, v2, v3}}, {L}->button(Ljava/lang/String;I)Landroid/widget/Button;
-    move-result-object v2
-    invoke-virtual {{v1, v2}}, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
     invoke-virtual {{v0}}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
     move-result-object v2
     invoke-virtual {{v2}}, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
