@@ -136,6 +136,17 @@ if not IMPORT_ONLY:
         const-string v2, "json"
         invoke-interface {{v1, v2, v0}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
         move-result-object v1
+        # Keep the last JSON theme independently so switching back from a graphic
+        # theme restores it instead of clearing it.
+        const-string v2, "json_user"
+        invoke-interface {{v1, v2, v0}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+        move-result-object v1
+        # JSON and graphic renderers are mutually exclusive. Importing/resetting
+        # a JSON theme must leave graphic_theme_id intact but deactivate it.
+        const-string v2, "mode"
+        const-string v3, "json"
+        invoke-interface {{v1, v2, v3}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+        move-result-object v1
         invoke-interface {{v1}}, Landroid/content/SharedPreferences$Editor;->commit()Z
         const/4 v1, 0x1
         invoke-static {{p0, v4, v1}}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
