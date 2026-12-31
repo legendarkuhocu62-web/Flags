@@ -428,6 +428,7 @@ if not IMPORT_ONLY:
     rule("btn_power_circle", 3, "elipseColors")
     rule("config_edit", 2, "serverRowChevronColor")
     # Subtle separators and selected marker: subtitle color at 0x26 alpha.
+    rule("config_activated", 0, "serverRowChevronColor")
     rule("divider_top divider_middle divider_bottom", 4, "serverRowSubTitleTextColor")
     
     body = ""
@@ -1263,7 +1264,6 @@ if jp.exists():
     t = t.replace(".method public constructor <init>", ".field private static painted:Ljava/util/WeakHashMap;\n\n.method public constructor <init>", 1)
     jp.write_text(t)
 
-print("Theme patch applied")
 
 # 5. The line between servers is its own layout (item_server_spacer) whose View has no id:
 #    give it one that the divider rule already paints.
@@ -1300,7 +1300,6 @@ if jt.exists():
 """
     jt.write_text(t)
 
-print("Theme patch applied")
 
 # 6. Performance and server cards.
 T6 = "Lsu/happ/proxyutility/plus/JsonTheme;"
@@ -1375,5 +1374,144 @@ if jp.exists() and jt.exists():
 """
     t = t.replace(".super Ljava/lang/Object;\n", ".super Ljava/lang/Object;\n\n.field private static colors:Ljava/util/HashMap;\n.field private static lastText:Ljava/lang/String;\n.field private static lastJson:Lorg/json/JSONObject;\n", 1)
     jt.write_text(t)
+
+
+# 7. Black power button on state change, and cheaper walk while scrolling.
+pw = root / "smali_classes3/su/happ/proxyutility/plus/JsonPower.smali"
+jp = root / "smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali"
+if pw.exists() and jp.exists():
+    W = "Lsu/happ/proxyutility/plus/JsonPower;"
+    t = pw.read_text()
+    # a layer that cannot be filtered (e.g. a nested TransitionDrawable) must stay as it is,
+    # not be flooded with powerIconColor
+    t, n = re.subn(r"(?m)^\s*:fallback\s*\n.*?(?=^\s*:end\s*\n)", "    :fallback\n", t, flags=re.S)
+    assert n == 1, "applyLayer changed"
+    # clear the view filter BEFORE filtering the layers, otherwise it wipes them afterwards
+    t, n = re.subn(r"( *)(invoke-direct \{p0, v1\}, " + re.escape(W) + r"->filter\(Landroid/graphics/drawable/Drawable;\)Landroid/graphics/ColorFilter;\s+move-result-object v2\n)(\s*)(invoke-virtual \{v0, v2\}, Landroid/widget/ImageView;->setColorFilter\(Landroid/graphics/ColorFilter;\)V\n)",
+                   lambda m: f"{m[1]}invoke-virtual {{v0}}, Landroid/widget/ImageView;->clearColorFilter()V\n{m[1]}{m[2]}{m[3]}if-eqz v2, :keep_layers\n{m[3]}{m[4]}{m[3]}:keep_layers\n", t)
+    assert n == 1, "onPreDraw changed"
+    pw.write_text(t)
+
+    J = "Lsu/happ/proxyutility/plus/JsonPainter;"
+    t = jp.read_text()
+    t, n = re.subn(r"invoke-virtual \{v1, v0\}, Landroid/content/res/Resources;->getResourceEntryName\(I\)Ljava/lang/String;",
+                   f"invoke-static {{v1, v0}}, {J}->entry(Landroid/content/res/Resources;I)Ljava/lang/String;", t)
+    assert n == 1
+    t += f"""
+.method private static entry(Landroid/content/res/Resources;I)Ljava/lang/String;
+    .locals 2
+    sget-object v0, {J}->entries:Landroid/util/SparseArray;
+    if-nez v0, :has
+    new-instance v0, Landroid/util/SparseArray;
+    invoke-direct {{v0}}, Landroid/util/SparseArray;-><init>()V
+    sput-object v0, {J}->entries:Landroid/util/SparseArray;
+    :has
+    invoke-virtual {{v0, p1}}, Landroid/util/SparseArray;->get(I)Ljava/lang/Object;
+    move-result-object v1
+    check-cast v1, Ljava/lang/String;
+    if-nez v1, :done
+    invoke-virtual {{p0, p1}}, Landroid/content/res/Resources;->getResourceEntryName(I)Ljava/lang/String;
+    move-result-object v1
+    invoke-virtual {{v0, p1, v1}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+    :done
+    return-object v1
+.end method
+"""
+    t = t.replace(".method public constructor <init>", ".field private static entries:Landroid/util/SparseArray;\n\n.method public constructor <init>", 1)
+    jp.write_text(t)
+
+
+# 8. Ping and connect relayout the list nonstop: paint at most every 150 ms.
+#    "liteMode": true in the theme JSON skips the screen painter completely (for comparing lags).
+jp = root / "smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali"
+if jp.exists():
+    J = "Lsu/happ/proxyutility/plus/JsonPainter;"
+    K = "Lsu/happ/proxyutility/plus/JsonTick;"
+    t = jp.read_text()
+    t, n = re.subn(r"\.method public onGlobalLayout\(\)V", ".method public paintNow()V", t)
+    assert n == 1
+    t, n = re.subn(r"(invoke-virtual \{p0\}, " + re.escape(J) + r"->)onGlobalLayout(\(\)V\s+invoke-virtual \{v1\}, Landroid/view/View;->getViewTreeObserver)",
+                   r"\1paintNow\2", t)
+    assert n == 1, "run() changed"
+    t, n = re.subn(r"(invoke-direct \{v2, v1\}, Lorg/json/JSONObject;-><init>\(Ljava/lang/String;\)V\n)",
+                   lambda m: m[1] + """    const-string v3, "liteMode"
+    invoke-virtual {v2, v3}, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;)Z
+    move-result v3
+    if-eqz v3, :full_mode
+    const v1, 0x1020002
+    invoke-virtual {v0, v1}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+    move-result-object v1
+    check-cast v1, Landroid/view/ViewGroup;
+    const/4 v3, 0x0
+    invoke-virtual {v1, v3}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+    move-result-object v1
+    invoke-static {v2}, Lsu/happ/proxyutility/plus/JsonGradient;->background(Lorg/json/JSONObject;)Landroid/graphics/drawable/Drawable;
+    move-result-object v2
+    invoke-virtual {v1, v2}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+    return-void
+    :full_mode
+""", t)
+    assert n == 1, n
+    t += f"""
+.method public onGlobalLayout()V
+    .locals 8
+    iget-boolean v0, p0, {J}->pending:Z
+    if-nez v0, :done
+    invoke-static {{}}, Landroid/os/SystemClock;->uptimeMillis()J
+    move-result-wide v0
+    iget-wide v2, p0, {J}->paintedAt:J
+    sub-long v2, v0, v2
+    const-wide/16 v4, 0x96
+    cmp-long v6, v2, v4
+    if-ltz v6, :later
+    iput-wide v0, p0, {J}->paintedAt:J
+    invoke-virtual {{p0}}, {J}->paintNow()V
+    goto :done
+    :later
+    iget-object v6, p0, {J}->root:Landroid/view/View;
+    if-eqz v6, :done
+    const/4 v7, 0x1
+    iput-boolean v7, p0, {J}->pending:Z
+    new-instance v7, {K}
+    invoke-direct {{v7, p0}}, {K}-><init>({J})V
+    invoke-virtual {{v6, v7, v4, v5}}, Landroid/view/View;->postDelayed(Ljava/lang/Runnable;J)Z
+    :done
+    return-void
+.end method
+
+# the postponed pass, so the last change is never left unpainted
+.method public tick()V
+    .locals 2
+    const/4 v0, 0x0
+    iput-boolean v0, p0, {J}->pending:Z
+    invoke-static {{}}, Landroid/os/SystemClock;->uptimeMillis()J
+    move-result-wide v0
+    iput-wide v0, p0, {J}->paintedAt:J
+    invoke-virtual {{p0}}, {J}->paintNow()V
+    return-void
+.end method
+"""
+    t = t.replace(".method public constructor <init>", ".field private pending:Z\n.field private paintedAt:J\n\n.method public constructor <init>", 1)
+    jp.write_text(t)
+    (jp.parent / "JsonTick.smali").write_text(f""".class public final {K}
+.super Ljava/lang/Object;
+.implements Ljava/lang/Runnable;
+
+.field private final painter:{J}
+
+.method public constructor <init>({J})V
+    .locals 0
+    invoke-direct {{p0}}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, {K}->painter:{J}
+    return-void
+.end method
+
+.method public run()V
+    .locals 1
+    iget-object v0, p0, {K}->painter:{J}
+    invoke-virtual {{v0}}, {J}->tick()V
+    return-void
+.end method
+""")
 
 print("Theme patch applied")
