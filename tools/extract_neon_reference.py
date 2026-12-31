@@ -118,6 +118,16 @@ for index, (top, bottom) in enumerate(rows, 1):
                        "fill_bgr": list(fill), "border_bgr": list(border)})
 shells.save(out/"server_card_shells.png")
 
+# Export the five individual card shells as standalone transparent assets.
+# These are stretched only to each native row container; text and click targets
+# remain the original Happ views.
+for index, (top, bottom) in enumerate(rows, 1):
+    y1 = round((top - 900)*sy)
+    y2 = round((bottom - 900)*sy)
+    x1, x2 = round(19*sx), round(653*sx)
+    shells.crop((x1, y1, x2, y2)).save(out/f"server_card_{index}.png")
+
+
 # Diagnostic composite; not an app overlay and not a substitute for live controls.
 bg = Image.open(out/"background.png").convert("RGBA")
 preview = Image.alpha_composite(bg, face_img)
