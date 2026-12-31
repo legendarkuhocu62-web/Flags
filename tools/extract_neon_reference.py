@@ -99,8 +99,12 @@ shell_meta = []
 for index, (top, bottom) in enumerate(rows, 1):
     x1, x2 = round(19*sx), round(653*sx)
     y1, y2 = round(top*sy), round(bottom*sy)
-    sample = src[y1+round(30*sy):y2-round(20*sy),
-                 x1+round(8*sx):x1+round(22*sx)]
+    # Sample the clean inner-right edge, away from country flags and labels.
+    # The old left-edge sample overlapped the flag and produced brown card fills.
+    sample = src[y1+round(12*sy):y2-round(12*sy),
+                 x2-round(18*sx):x2-round(8*sx)]
+    if sample.size == 0:
+        raise SystemExit(f"Empty card color sample for row {index}")
     fill = tuple(int(v) for v in np.median(sample.reshape(-1, 3), axis=0))
     border_sample = np.concatenate([
         src[y1:y1+round(3*sy), x1+round(30*sx):x2-round(30*sx)].reshape(-1, 3),
