@@ -14,6 +14,7 @@ on:
       - "tools/validate_theme.py"
       - "tools/testdata/**"
       - "tools/extract_neon_assets.py"
+      - "tools/patch_neon_assets.py"
       - "тема 1 неон.jpg"
 
 permissions:
@@ -351,11 +352,15 @@ jobs:
           python3 tools/patch_json_pencil.py decoded
           # Enable theme renderer and keep the isolated JSON importer on the native paste path.
           python3 tools/patch_theme.py decoded
+          python3 tools/patch_neon_assets.py decoded theme-assets/neon
           python3 tools/patch_theme_import.py decoded
           python3 tools/patch_crashlog.py decoded
           # Fail early if the Claude theme additions were not applied to decoded resources/Smali.
           grep -q 'android:id="@id/divider_top"' decoded/res/layout/item_server_spacer.xml
           grep -q 'btn_power_circle' decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali
+          test -s decoded/res/drawable-nodpi/neon_background.png
+          test -s decoded/res/drawable-nodpi/neon_power_button.png
+          grep -q 'NeonAssets;->apply' decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali
           grep -q 'JsonTheme;->raw' decoded/smali_classes3/su/happ/proxyutility/plus/JsonTheme.smali
           grep -q 'Happ+' decoded/res/values/strings.xml
           grep -q 'su.happ.proxyutility.plus' decoded/AndroidManifest.xml
