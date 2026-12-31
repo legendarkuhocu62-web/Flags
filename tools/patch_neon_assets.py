@@ -693,10 +693,10 @@ main = list(root.glob("smali*/su/happ/proxyutility/feature/main/MainActivity.sma
 assert len(main) == 1, "Expected exactly one MainActivity Smali"
 s = main[0].read_text()
 # Pick the Neon layout before the native binding walks the view tree.
-layout_pattern = re.compile(r"(?m)^(\\s*)sget ([vp]\\d+), Lle6;->activity_main:I$")
+layout_pattern = re.compile(r"(?m)^(\s*)sget ([vp]\d+), Lle6;->activity_main:I$")
 s, layout_n = layout_pattern.subn(
-    lambda m: m.group(0) + f"\\n{m.group(1)}invoke-static {{v1, {m.group(2)}}}, {A}->layoutId(Landroid/content/Context;I)I"
-                  + f"\\n{m.group(1)}move-result {m.group(2)}",
+    lambda m: m.group(0) + f"\n{m.group(1)}invoke-static {{v1, {m.group(2)}}}, {A}->layoutId(Landroid/content/Context;I)I"
+                  + f"\n{m.group(1)}move-result {m.group(2)}",
     s)
 assert layout_n == 1, "MainActivity activity_main inflate site not found exactly once"
 pattern = re.compile(r"(?m)^(\s*)invoke-static \{([vp]\d+)\}, " + re.escape(T) + r"->attach\(Landroid/app/Activity;\)V$")
