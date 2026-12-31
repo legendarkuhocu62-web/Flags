@@ -331,6 +331,14 @@ if not IMPORT_ONLY:
         move-result-object v0
         invoke-static {{v0}}, {T}->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
         move-result-object v0
+        const-string v1, "mode"
+        const-string v2, "json"
+        invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+        move-result-object v1
+        const-string v2, "graphic"
+        invoke-virtual {{v2, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+        move-result v1
+        if-nez v1, :end
         const-string v1, "json"
         const-string v2, ""
         invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -389,7 +397,19 @@ if not IMPORT_ONLY:
         s = s.replace(".method private static " + name, ".method public static " + name)
     s += f"""
     .method public static styleMain(Landroid/app/Activity;)V
-        .locals 2
+        .locals 3
+        invoke-static {{}}, {T}->context()Landroid/content/Context;
+        move-result-object v0
+        invoke-static {{v0}}, {T}->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+        move-result-object v0
+        const-string v1, "mode"
+        const-string v2, "json"
+        invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+        move-result-object v0
+        const-string v1, "graphic"
+        invoke-virtual {{v1, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+        move-result v0
+        if-nez v0, :skip_graphic
         new-instance v0, {P}
         invoke-direct {{v0, p0}}, {P}-><init>(Landroid/app/Activity;)V
         invoke-virtual {{p0}}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
@@ -397,6 +417,7 @@ if not IMPORT_ONLY:
         invoke-virtual {{v1}}, Landroid/view/Window;->getDecorView()Landroid/view/View;
         move-result-object v1
         invoke-virtual {{v1, v0}}, Landroid/view/View;->post(Ljava/lang/Runnable;)Z
+        :skip_graphic
         return-void
     .end method
     """
