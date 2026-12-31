@@ -12,6 +12,11 @@ res = root / "res/drawable-nodpi"
 res.mkdir(parents=True, exist_ok=True)
 shutil.copy2(assets / "background.png", res / "neon_background.png")
 shutil.copy2(assets / "power_button.png", res / "neon_power_button.png")
+# Preserve each extracted card shell as a separate graphic resource.
+for index in range(1, 6):
+    card = assets / f"server_card_{index}.png"
+    assert card.is_file(), f"Neon server card layer missing: {card}"
+    shutil.copy2(card, res / f"neon_server_card_{index}.png")
 
 smali = root / "smali_classes3/su/happ/proxyutility/plus"
 smali.mkdir(parents=True, exist_ok=True)
@@ -95,17 +100,38 @@ cls = f""".class public final {A}
     const-string v3, "ThemeArt"
     const-string v4, "Neon power artwork lookup"
     invoke-static {{v3, v4}}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
-    if-eqz v2, :text_style
+    if-eqz v2, :cards
     const-string v3, "btn_power_circle"
     const-string v4, "id"
     invoke-virtual {{v0, v3, v4, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
     invoke-virtual {{p0, v3}}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
     move-result-object v3
-    if-eqz v3, :text_style
+    if-eqz v3, :cards
     check-cast v3, Landroid/widget/ImageView;
     # btn_power_circle is decorative; btn_power and live labels are separate siblings.
     invoke-virtual {{v3, v2}}, Landroid/widget/ImageView;->setImageResource(I)V
+
+    :cards
+    # Apply the extracted transparent shell to every native clickable server row.
+    const-string v2, "neon_server_card_1"
+    const-string v3, "drawable"
+    invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v2
+    const-string v3, "config_name"
+    const-string v4, "id"
+    invoke-virtual {{v0, v3, v4, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v3
+    if-eqz v2, :text_style
+    if-eqz v3, :text_style
+    invoke-virtual {{p0}}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+    move-result-object v4
+    invoke-virtual {{v4}}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+    move-result-object v4
+    invoke-static {{v4, v3, v2}}, {A}->skinServerRows(Landroid/view/View;II)V
+    const-string v4, "ThemeArt"
+    const-string v5, "Neon server card artwork attached"
+    invoke-static {{v4, v5}}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
     :text_style
     invoke-static {{p0}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->apply(Landroid/app/Activity;)V
     :try_end
@@ -117,6 +143,37 @@ cls = f""".class public final {A}
     const-string v1, "ThemeArt"
     const-string v2, "Neon artwork apply failed"
     invoke-static {{v1, v2, v0}}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    return-void
+.end method
+
+# Locate each native server-name TextView and skin only its parent row surface.
+.method private static skinServerRows(Landroid/view/View;II)V
+    .locals 5
+    if-eqz p0, :done
+    invoke-virtual {{p0}}, Landroid/view/View;->getId()I
+    move-result v0
+    if-ne v0, p1, :children
+    invoke-virtual {{p0}}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+    move-result-object v1
+    instance-of v0, v1, Landroid/view/View;
+    if-eqz v0, :children
+    check-cast v1, Landroid/view/View;
+    invoke-virtual {{v1, p2}}, Landroid/view/View;->setBackgroundResource(I)V
+    :children
+    instance-of v0, p0, Landroid/view/ViewGroup;
+    if-eqz v0, :done
+    check-cast p0, Landroid/view/ViewGroup;
+    invoke-virtual {{p0}}, Landroid/view/ViewGroup;->getChildCount()I
+    move-result v3
+    const/4 v4, 0x0
+    :loop
+    if-ge v4, v3, :done
+    invoke-virtual {{p0, v4}}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+    move-result-object v0
+    invoke-static {{v0, p1, p2}}, {A}->skinServerRows(Landroid/view/View;II)V
+    add-int/lit8 v4, v4, 0x1
+    goto :loop
+    :done
     return-void
 .end method
 """
