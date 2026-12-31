@@ -351,19 +351,25 @@ cls = f""".class public final {A}
     invoke-virtual {{v3, v2}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v2
     if-eqz v2, :done
-    const-string v2, "graphic_json"
-    const-string v3, ""
-    invoke-interface {{v1, v2, v3}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    # Graphic themes are independent of JSON presets. Supply Neon colors directly.
+    new-instance v1, Lorg/json/JSONObject;
+    invoke-direct {v1}, Lorg/json/JSONObject;-><init>()V
+    const-string v2, "buttonTimerColor"
+    const-string v3, "#48E9FF"
+    invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
     move-result-object v1
-    new-instance v2, Lorg/json/JSONObject;
-    invoke-direct {{v2, v1}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
-    const-string v1, "happPreset"
-    invoke-virtual {{v2, v1}}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
+    const-string v2, "disclosureHeaderTextColor"
+    const-string v3, "#A77BFF"
+    invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
     move-result-object v1
-    const-string v3, "0"
-    invoke-virtual {{v3, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v1
-    if-eqz v1, :done
+    const-string v2, "disclosureSubHeaderTextColor"
+    const-string v3, "#79B9E8"
+    invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+    move-result-object v1
+    const-string v2, "subscriptionInfoTextColor"
+    const-string v3, "#6FD7FF"
+    invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+    move-result-object v2
     const-string v1, "btn_power_disconnect"
     const-string v3, "buttonTimerColor"
     invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
