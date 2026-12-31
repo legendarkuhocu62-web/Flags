@@ -300,6 +300,16 @@ cls = f""".class public final {A}
     const/4 v2, 0x0
     invoke-virtual {{v0, v1, v2}}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
     move-result-object v1
+    # The graphic theme ID is intentionally retained when switching back to JSON.
+    # Never style dynamically-bound rows from that stale ID unless graphic mode is active.
+    const-string v2, "mode"
+    const-string v3, "json"
+    invoke-interface {{v1, v2, v3}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v2
+    const-string v3, "graphic"
+    invoke-virtual {{v3, v2}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :done
     const-string v2, "graphic_theme_id"
     const-string v3, ""
     invoke-interface {{v1, v2, v3}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
