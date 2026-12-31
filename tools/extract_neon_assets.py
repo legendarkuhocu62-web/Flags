@@ -132,7 +132,7 @@ meta = {
     "inspection_crops": ["crop_top_controls.png", "crop_power_button.png",
                          "crop_section_header.png", "crop_subscription_cards.png",
                          "crop_server_cards.png", "edge_map.png"],
-    "power_face": {"file": "power_face.png", "center_672x1440": [337, 380], "radius": 106, "fill_rgb": [3, 3, 6], "opaque": true},
+    "power_face": {"file": "power_face.png", "center_672x1440": [337, 380], "radius": 106, "fill_rgb": [3, 3, 6], "opaque": True},
     "note": "Inspection pack only. Power face is an opaque black disc; native glyph/status remain live UI. No APK integration."
 }
 (OUT / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n")
