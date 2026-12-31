@@ -162,6 +162,13 @@ cls = f""".class public final {A}
     invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
     const-string v1, "config_name"
     invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
+    const-string v1, "config_group_description"
+    const-string v3, "disclosureSubHeaderTextColor"
+    invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
+    const-string v1, "config_description"
+    invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
+    const-string v1, "tv_config_affiliation_info"
+    invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
     const-string v1, "traffic_count"
     const-string v3, "subscriptionInfoTextColor"
     invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
