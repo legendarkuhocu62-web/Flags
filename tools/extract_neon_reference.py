@@ -105,12 +105,14 @@ for index, (top, bottom) in enumerate(rows, 1):
                  x2-round(18*sx):x2-round(8*sx)]
     if sample.size == 0:
         raise SystemExit(f"Empty card color sample for row {index}")
-    fill = tuple(int(v) for v in np.median(sample.reshape(-1, 3), axis=0))
+    # OpenCV reads BGR; Pillow draws RGB.
+    fill = tuple(int(v) for v in np.median(sample.reshape(-1, 3), axis=0)[::-1])
     border_sample = np.concatenate([
         src[y1:y1+round(3*sy), x1+round(30*sx):x2-round(30*sx)].reshape(-1, 3),
         src[y2-round(3*sy):y2, x1+round(30*sx):x2-round(30*sx)].reshape(-1, 3)
     ])
-    border = tuple(int(v) for v in np.median(border_sample, axis=0))
+    # Convert the sampled OpenCV BGR color before passing it to Pillow.
+    border = tuple(int(v) for v in np.median(border_sample, axis=0)[::-1])
     local = Image.new("RGBA", shells.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(local)
     ly1, ly2 = y1-round(900*sy), y2-round(900*sy)
