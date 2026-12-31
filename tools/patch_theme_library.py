@@ -318,7 +318,7 @@ for n_, y in enumerate((123, 142, 161, 180)):
     .locals 3
     invoke-direct {{p0}}, {L}->prefs()Landroid/content/SharedPreferences;
     move-result-object v0
-    const-string v1, "json"
+    const-string v1, "graphic_json"
     const-string v2, ""
     invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     move-result-object v0
@@ -426,32 +426,31 @@ for n_, y in enumerate((123, 142, 161, 180)):
     move-result-object v0
     invoke-interface {{v0}}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
     move-result-object v1
-    invoke-direct {{p0}}, {L}->current()Ljava/lang/String;
-    move-result-object v2
-    const-string v3, "happPreset"
-    invoke-virtual {{v2, v3}}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
-    move-result v3
     const/4 v4, 0x2
-    if-ne p1, v4, :to_json
-    if-nez v3, :backed_up
-    const-string v4, "user_json"
-    invoke-interface {{v1, v4, v2}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
-    :backed_up
+    if-ne p1, v4, :return_json
     iget v4, p0, {L}->n:I
     invoke-static {{v4}}, {L}->preset(I)Ljava/lang/String;
-    move-result-object v4
-    goto :save
-    :to_json
-    if-eqz v3, :close
-    const-string v4, "user_json"
-    const-string v5, ""
-    invoke-interface {{v0, v4, v5}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v4
-    :save
-    const-string v5, "json"
-    invoke-interface {{v1, v5, v4}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+    move-result-object v2
+    const-string v3, "graphic_json"
+    invoke-interface {{v1, v3, v2}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+    const-string v3, "json"
+    invoke-interface {{v1, v3, v2}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+    const-string v3, "mode"
+    const-string v4, "graphic"
+    invoke-interface {{v1, v3, v4}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+    goto :commit_mode
+    :return_json
+    const-string v3, "json_user"
+    const-string v4, ""
+    invoke-interface {{v0, v3, v4}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v2
+    const-string v3, "json"
+    invoke-interface {{v1, v3, v2}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+    const-string v3, "mode"
+    const-string v4, "json"
+    invoke-interface {{v1, v3, v4}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+    :commit_mode
     invoke-interface {{v1}}, Landroid/content/SharedPreferences$Editor;->commit()Z
-    :close
     sget-object v0, {L}->preview:Landroid/app/Dialog;
     if-eqz v0, :no_preview
     invoke-virtual {{v0}}, Landroid/app/Dialog;->dismiss()V
