@@ -44,7 +44,7 @@ cls = f""".class public final {A}
     const-string v0, "happPreset"
     invoke-virtual {{v1, v0}}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
     move-result-object v0
-    const-string v1, "neon"
+    const-string v1, "0"
     invoke-virtual {{v1, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v0
     if-eqz v0, :done
@@ -173,7 +173,7 @@ cls = f""".class public final {A}
     const-string v1, "happPreset"
     invoke-virtual {{v2, v1}}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
     move-result-object v1
-    const-string v3, "neon"
+    const-string v3, "0"
     invoke-virtual {{v3, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v1
     if-eqz v1, :done
