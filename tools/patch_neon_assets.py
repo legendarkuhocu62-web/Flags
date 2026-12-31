@@ -80,6 +80,7 @@ cls = f""".class public final {A}
     if-eqz v3, :done
     # Keep Happ's native ImageView drawable (power glyph/status); artwork is a background.
     invoke-virtual {{v3, v2}}, Landroid/view/View;->setBackgroundResource(I)V
+    invoke-static {{p0}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->apply(Landroid/app/Activity;)V
     :try_end
     .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :failed
     :done
