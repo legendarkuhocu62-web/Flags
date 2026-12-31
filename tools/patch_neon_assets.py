@@ -12,6 +12,8 @@ res = root / "res/drawable-nodpi"
 res.mkdir(parents=True, exist_ok=True)
 shutil.copy2(assets / "background.png", res / "neon_background.png")
 shutil.copy2(assets / "power_button.png", res / "neon_power_button.png")
+assert (assets / "subscription_card.png").is_file(), "Neon subscription card layer missing"
+shutil.copy2(assets / "subscription_card.png", res / "neon_subscription_card.png")
 # Preserve each extracted card shell as a separate graphic resource.
 for index in range(1, 6):
     card = assets / f"server_card_{index}.png"
@@ -26,7 +28,7 @@ cls = f""".class public final {A}
 .super Ljava/lang/Object;
 
 .method public static apply(Landroid/app/Activity;)V
-    .locals 8
+     .locals 8
     :try_start
     const-string v0, "happ_plus_theme"
     const/4 v1, 0x0
@@ -122,6 +124,23 @@ cls = f""".class public final {A}
     const-string v4, "id"
     invoke-virtual {{v0, v3, v4, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
+    if-eqz v2, :subscription
+    if-eqz v3, :subscription
+    invoke-virtual {{p0}}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+    move-result-object v4
+    invoke-virtual {{v4}}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+    move-result-object v4
+    invoke-static {{v4, v3, v2}}, {A}->skinServerRows(Landroid/view/View;II)V
+
+    :subscription
+    const-string v2, "neon_subscription_card"
+    const-string v3, "drawable"
+    invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v2
+    const-string v3, "config_group_card"
+    const-string v4, "id"
+    invoke-virtual {{v0, v3, v4, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v3
     if-eqz v2, :text_style
     if-eqz v3, :text_style
     invoke-virtual {{p0}}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
@@ -129,8 +148,30 @@ cls = f""".class public final {A}
     invoke-virtual {{v4}}, Landroid/view/Window;->getDecorView()Landroid/view/View;
     move-result-object v4
     invoke-static {{v4, v3, v2}}, {A}->skinServerRows(Landroid/view/View;II)V
+    # Remove opaque native theme fills so the extracted subscription shell is visible.
+    const-string v2, "config_group_collapsed_part"
+    const-string v3, "id"
+    invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v3
+    invoke-static {{v4, v3}}, {A}->clearBackgroundById(Landroid/view/View;I)V
+    const-string v2, "config_group_meta_info"
+    invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v3
+    invoke-static {{v4, v3}}, {A}->clearBackgroundById(Landroid/view/View;I)V
+    const-string v2, "config_group_meta_info_layout"
+    invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v3
+    invoke-static {{v4, v3}}, {A}->clearBackgroundById(Landroid/view/View;I)V
+    const-string v2, "config_group_meta_info_announce_layout"
+    invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v3
+    invoke-static {{v4, v3}}, {A}->clearBackgroundById(Landroid/view/View;I)V
+    const-string v2, "config_group_meta_progress"
+    invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v3
+    invoke-static {{v4, v3}}, {A}->clearBackgroundById(Landroid/view/View;I)V
     const-string v4, "ThemeArt"
-    const-string v5, "Neon server card artwork attached"
+    const-string v5, "Neon subscription and server card artwork attached"
     invoke-static {{v4, v5}}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
     :text_style
     invoke-static {{p0}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->apply(Landroid/app/Activity;)V
@@ -143,6 +184,33 @@ cls = f""".class public final {A}
     const-string v1, "ThemeArt"
     const-string v2, "Neon artwork apply failed"
     invoke-static {{v1, v2, v0}}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    return-void
+.end method
+
+# Clear only opaque theme fills inside the subscription card shell.
+.method private static clearBackgroundById(Landroid/view/View;I)V
+    .locals 4
+    if-eqz p0, :done
+    invoke-virtual {{p0}}, Landroid/view/View;->getId()I
+    move-result v0
+    if-ne v0, p1, :children
+    const/4 v1, 0x0
+    invoke-virtual {{p0, v1}}, Landroid/view/View;->setBackgroundColor(I)V
+    :children
+    instance-of v0, p0, Landroid/view/ViewGroup;
+    if-eqz v0, :done
+    check-cast p0, Landroid/view/ViewGroup;
+    invoke-virtual {{p0}}, Landroid/view/ViewGroup;->getChildCount()I
+    move-result v2
+    const/4 v3, 0x0
+    :loop
+    if-ge v3, v2, :done
+    invoke-virtual {{p0, v3}}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+    move-result-object v0
+    invoke-static {{v0, p1}}, {A}->clearBackgroundById(Landroid/view/View;I)V
+    add-int/lit8 v3, v3, 0x1
+    goto :loop
+    :done
     return-void
 .end method
 
