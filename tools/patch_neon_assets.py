@@ -26,6 +26,21 @@ for name, fill, stroke in (("neon_server_card_1", "#FF14172A", "#FF343A5E"),
         '    <corners android:radius="12dp" />\n'
         '</shape>\n')
 
+# Neon has its own layout resource. Keep every native ID and widget type so
+# MainActivity's generated ViewBinding and all existing listeners remain valid.
+base_layout = root / "res/layout/activity_main.xml"
+assert base_layout.is_file(), "Native main layout missing"
+neon_layout = root / "res/layout/activity_main_neon.xml"
+layout_text = base_layout.read_text()
+row_tag = re.search(r'<RelativeLayout android:id="@id/rl_config_groups"[^>]*>', layout_text)
+assert row_tag, "Server-list container not found in activity_main.xml"
+old_constraint = 'app:layout_constraintBottom_toTopOf="@id/layout_no_configs"'
+new_constraint = 'app:layout_constraintBottom_toTopOf="@id/btn_ai_helper"'
+assert old_constraint in row_tag.group(0), "Unexpected server-list bottom constraint"
+fixed_tag = row_tag.group(0).replace(old_constraint, new_constraint, 1)
+layout_text = layout_text[:row_tag.start()] + fixed_tag + layout_text[row_tag.end():]
+neon_layout.write_text(layout_text)
+
 smali = root / "smali_classes3/su/happ/proxyutility/plus"
 smali.mkdir(parents=True, exist_ok=True)
 A = "Lsu/happ/proxyutility/plus/NeonAssets;"
@@ -448,6 +463,43 @@ cls = f""".class public final {A}
     :done
     return-void
 .end method
+
+# Select the independent Neon layout before MainActivity inflates its ViewBinding.
+.method public static layoutId(Landroid/content/Context;I)I
+    .locals 4
+    const-string v0, "happ_plus_theme"
+    const/4 v1, 0x0
+    invoke-virtual {p0, v0, v1}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    move-result-object v0
+    const-string v1, "mode"
+    const-string v2, "json"
+    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "graphic"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :original
+    const-string v1, "graphic_theme_id"
+    const-string v2, ""
+    invoke-interface {p0, v1, v2}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "neon"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :original
+    invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+    move-result-object v0
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    move-result-object v3
+    const-string v1, "activity_main_neon"
+    const-string v2, "layout"
+    invoke-virtual {v0, v1, v2, v3}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    if-eqz v0, :original
+    return v0
+    :original
+    return p1
+.end method
 """
 (smali / "NeonAssets.smali").write_text(cls)
 
@@ -640,6 +692,13 @@ painter.write_text(ps.replace("    # graphic-bound-hook\n",
 main = list(root.glob("smali*/su/happ/proxyutility/feature/main/MainActivity.smali"))
 assert len(main) == 1, "Expected exactly one MainActivity Smali"
 s = main[0].read_text()
+# Pick the Neon layout before the native binding walks the view tree.
+layout_pattern = re.compile(r"(?m)^(\\s*)sget ([vp]\\d+), Lle6;->activity_main:I$")
+s, layout_n = layout_pattern.subn(
+    lambda m: m.group(0) + f"\\n{m.group(1)}invoke-static {{v1, {m.group(2)}}}, {A}->layoutId(Landroid/content/Context;I)I"
+                  + f"\\n{m.group(1)}move-result {m.group(2)}",
+    s)
+assert layout_n == 1, "MainActivity activity_main inflate site not found exactly once"
 pattern = re.compile(r"(?m)^(\s*)invoke-static \{([vp]\d+)\}, " + re.escape(T) + r"->attach\(Landroid/app/Activity;\)V$")
 matches = list(pattern.finditer(s))
 assert len(matches) == 1, "ThemeLib.attach hook not found exactly once"
