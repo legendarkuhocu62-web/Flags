@@ -133,6 +133,36 @@ for index, (top, bottom) in enumerate(rows, 1):
     x1, x2 = round(19*sx), round(653*sx)
     shells.crop((x1, y1, x2, y2)).save(out/f"server_card_{index}.png")
 
+# Extract the native subscription card as a background-only shell. The
+# text, refresh/ping/menu buttons, quota and expiry remain live Happ views.
+sub_x1, sub_x2 = round(19*sx), round(653*sx)
+sub_y1, sub_y2 = round(656*sy), round(807*sy)
+sub_fill_sample = src[sub_y1+round(60*sy):sub_y1+round(80*sy),
+                      sub_x2-round(18*sx):sub_x2-round(8*sx)]
+sub_border_sample = src[sub_y1:sub_y1+round(3*sy),
+                        sub_x1+round(30*sx):sub_x2-round(30*sx)]
+sub_divider_sample = src[sub_y1+round(99*sy):sub_y1+round(102*sy),
+                         sub_x1+round(30*sx):sub_x2-round(30*sx)]
+if not sub_fill_sample.size or not sub_border_sample.size or not sub_divider_sample.size:
+    raise SystemExit("Empty subscription card color sample")
+sub_fill = tuple(int(v) for v in np.median(sub_fill_sample.reshape(-1, 3), axis=0)[::-1])
+sub_border = tuple(int(v) for v in np.median(sub_border_sample.reshape(-1, 3), axis=0)[::-1])
+sub_divider = tuple(int(v) for v in np.median(sub_divider_sample.reshape(-1, 3), axis=0)[::-1])
+sub_w, sub_h = sub_x2-sub_x1, sub_y2-sub_y1
+subscription = Image.new("RGBA", (sub_w, sub_h), (0, 0, 0, 0))
+sub_draw = ImageDraw.Draw(subscription)
+sub_draw.rounded_rectangle(
+    (0, 0, sub_w-1, sub_h-1),
+    radius=round(17*min(sx, sy)),
+    fill=(*sub_fill, 245),
+    outline=(*sub_border, 255),
+    width=max(1, round(2*min(sx, sy)))
+)
+divider_y = round(99*sy)
+sub_draw.line((round(20*sx), divider_y, sub_w-round(20*sx), divider_y),
+              fill=(*sub_divider, 255), width=max(1, round(1*min(sx, sy))))
+subscription.save(out/"subscription_card.png")
+
 
 # Diagnostic composite; not an app overlay and not a substitute for live controls.
 bg = Image.open(out/"background.png").convert("RGBA")
@@ -143,7 +173,7 @@ meta = {
     "source": source.name, "width": w, "height": h,
     "center_672x1464": [337, 380],
     "layers": ["background.png", "power_face.png", "power_rings.png",
-               "power_button.png", "server_card_shells.png"],
+               "power_button.png", "server_card_shells.png", "subscription_card.png"],
     "reference_crops": ["crop_top_controls.png", "crop_power_button.png",
                         "crop_section_header.png", "crop_subscription_cards.png",
                         "crop_server_cards.png"],
