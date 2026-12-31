@@ -9,6 +9,7 @@ on:
       - "tools/patch_json_pencil.py"
       - "tools/patch_theme.py"
       - "tools/patch_theme_import.py"
+      - "tools/patch_theme_library.py"
       - "tools/patch_crashlog.py"
       - "tools/theme_schema.json"
       - "tools/validate_theme.py"
@@ -337,8 +338,17 @@ jobs:
           # Enable theme renderer and keep the isolated JSON importer on the native paste path.
           python3 tools/patch_theme.py decoded
           python3 tools/patch_theme_import.py decoded
+          python3 tools/patch_theme_library.py decoded
           python3 tools/patch_crashlog.py decoded
-          # Fail early if the Claude theme additions were not applied to decoded resources/Smali.
+          # Fail early if the theme engine/library additions were not applied.
+          test -s decoded/smali_classes3/su/happ/proxyutility/plus/ThemeLib.smali
+          test -s decoded/smali_classes3/su/happ/proxyutility/plus/ThemeArt.smali
+          grep -q 'ThemeLib;->attach' decoded/smali*/su/happ/proxyutility/feature/main/MainActivity.smali
+          if grep -q 'JsonThemeImport;->tryImport' decoded/smali*/su/happ/proxyutility/feature/main/MainActivity.smali; then
+            echo "Unexpected clipboard interception in MainActivity.N()"
+            exit 1
+          fi
+          # Fail early if the existing Happ+ theme additions were not applied.
           grep -q 'android:id="@id/divider_top"' decoded/res/layout/item_server_spacer.xml
           grep -q 'btn_power_circle' decoded/smali_classes3/su/happ/proxyutility/plus/JsonPainter.smali
           grep -q 'JsonTheme;->raw' decoded/smali_classes3/su/happ/proxyutility/plus/JsonTheme.smali
