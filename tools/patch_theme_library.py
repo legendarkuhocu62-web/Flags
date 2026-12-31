@@ -456,6 +456,13 @@ for n_, y in enumerate((123, 142, 161, 180)):
     const-string v4, ""
     invoke-interface {{v0, v3, v4}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     move-result-object v2
+    invoke-virtual {{v2}}, Ljava/lang/String;->length()I
+    move-result v5
+    if-nez v5, :have_json
+    const-string v3, "json"
+    invoke-interface {{v0, v3, v4}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v2
+    :have_json
     const-string v3, "json"
     invoke-interface {{v1, v3, v2}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
     const-string v3, "mode"
