@@ -333,6 +333,10 @@ jobs:
 
       - name: Patch Happ+ features
         run: |
+          MAIN_ACTIVITY=$(find decoded/smali* -path '*/su/happ/proxyutility/feature/main/MainActivity.smali' -print -quit)
+          test -n "$MAIN_ACTIVITY"
+          sed -n '/^\.method .* N(/,/^\.end method/p' "$MAIN_ACTIVITY" > /tmp/native-paste-before.smali
+          test -s /tmp/native-paste-before.smali
           python3 tools/patch_happ_plus.py decoded
           python3 tools/patch_json_pencil.py decoded
           # Enable theme renderer and keep the isolated JSON importer on the native paste path.
@@ -340,6 +344,13 @@ jobs:
           python3 tools/patch_theme_import.py decoded
           python3 tools/patch_theme_library.py decoded
           python3 tools/patch_crashlog.py decoded
+          # The native paste handler must remain byte-for-byte unchanged.
+          sed -n '/^\.method .* N(/,/^\.end method/p' "$MAIN_ACTIVITY" > /tmp/native-paste-after.smali
+          cmp -s /tmp/native-paste-before.smali /tmp/native-paste-after.smali || {
+            echo "Native MainActivity.N() paste handler was modified by a patch."
+            diff -u /tmp/native-paste-before.smali /tmp/native-paste-after.smali || true
+            exit 1
+          }
           # Fail early if the theme engine/library additions were not applied.
           test -s decoded/smali_classes3/su/happ/proxyutility/plus/ThemeLib.smali
           test -s decoded/smali_classes3/su/happ/proxyutility/plus/ThemeArt.smali
