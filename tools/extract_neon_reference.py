@@ -44,7 +44,7 @@ hue_ok = (hue >= 78) & (hue <= 160)
 strength = np.clip((sat - 58.0) / 145.0, 0, 1)
 strength *= np.clip((val - 48.0) / 165.0, 0, 1)
 strength *= ring_zone & hue_ok
-alpha = cv2.GaussianBlur((strength * 255).astype(np.uint8), (3, 3), 0.65)
+alpha = cv2.GaussianBlur(np.clip(strength * 255 * 1.6, 0, 255).astype(np.uint8), (3, 3), 0.65)
 rgba = cv2.cvtColor(src, cv2.COLOR_BGR2RGBA)
 rgba[:, :, :3] = cv2.cvtColor(src, cv2.COLOR_BGR2RGB)
 rgba[:, :, 3] = alpha
