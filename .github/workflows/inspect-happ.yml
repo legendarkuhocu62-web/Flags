@@ -592,3 +592,24 @@ jobs:
           [ -z "$line" ] || sed -n "${line},$((line+1800))p" "$f" | grep -n -B 12 -A 18 -E 'invoke-(static|virtual|interface)|Parsing|parse|Json|JSON|Import|invalid|wf3|vf3|rf3|uf3|tf3|sf3|qf3'
           echo "=== Java source parser clues ==="
           grep -RIn -B 8 -A 24 --include='*.java' -E 'dialog_subscription_update_msg_parsing_error_invalid|JsonReader|JSONObject\(' jadx-out/sources/su/happ/proxyutility | head -n 900 || true
+
+      - name: Trace clipboard JSON parser implementation and exact rejection source
+        if: always()
+        run: |
+          set +e
+          echo "=== MainActivity method signatures from decompiled source ==="
+          grep -nE '^    (public|private|protected).*( [A-Z]\\(| [a-zA-Z0-9_]+\\()' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java | head -n 900 || true
+          echo "=== MainActivity source around import coroutine call and M implementation ==="
+          grep -n -B 14 -A 120 -E 'Object M\\(| M\\(str, this|ImportResult importResult' jadx-out/sources/su/happ/proxyutility/feature/main/MainActivity.java | head -n 1800 || true
+          echo "=== Exact method containing the clipboard parser result construction ==="
+          grep -RIn -B 20 -A 45 --include='*.java' -E 'new (qf3|sf3|wf3|tf3|uf3|rf3|vf3)|getLastParseError\\(\\)|ImportResult\\(' jadx-out/sources | head -n 2400 || true
+          echo "=== All parser result constructors and their Smali callers ==="
+          grep -RInE --include='*.smali' 'new-instance .*L(qf3|sf3|wf3|tf3|uf3|rf3|vf3);|sget-object .*L(qf3|sf3|wf3|tf3|uf3|rf3|vf3);|invoke-.*L(qf3|sf3|wf3|tf3|uf3|rf3|vf3);-><init>' decoded/smali* | head -n 1400 || true
+          echo "=== MainActivity methods invoking parser / error handler ==="
+          grep -RIn -B 22 -A 38 --include='*.smali' -E 'MainActivity;->(J|K|L|M)\\(|Lsu/happ/proxyutility/dto/ImportResult;|Lxf3;' decoded/smali* | head -n 2600 || true
+          echo "=== JSON classifier b23 and its callers ==="
+          grep -RIn -B 18 -A 36 --include='*.smali' 'Lb23;->' decoded/smali* | head -n 1800 || true
+          echo "=== ImportResult parse-error producer classes ==="
+          grep -RIn -B 12 -A 30 --include='*.java' -E 'lastParseError|LastParseError|invalid_json|invalid.*json|parsing_error_invalid' jadx-out/sources | head -n 1800 || true
+          echo "=== Focused parser class source inventory ==="
+          grep -RIlE --include='*.java' 'ImportResult|lastParseError|ParsingError|JsonReader|JsonParser|JSONObject|JsonObject|Gson' jadx-out/sources | head -n 500 || true
