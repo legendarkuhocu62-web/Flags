@@ -432,6 +432,21 @@ for n_, y in enumerate((123, 142, 161, 180)):
     move-result-object v2
     const-string v3, "graphic_theme_id"
     invoke-interface {{v1, v3, v2}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+    # Preserve the active JSON before deactivating it. Older installs may not
+    # have json_user yet, so capture json on the first graphic-theme switch.
+    const-string v3, "json"
+    const-string v4, ""
+    invoke-interface {{v0, v3, v4}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v5
+    invoke-virtual {{v5}}, Ljava/lang/String;->length()I
+    move-result v6
+    if-lez v6, :json_saved
+    const-string v3, "json_user"
+    invoke-interface {{v1, v3, v5}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+    :json_saved
+    const-string v3, "json"
+    const-string v4, ""
+    invoke-interface {{v1, v3, v4}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
     const-string v3, "mode"
     const-string v4, "graphic"
     invoke-interface {{v1, v3, v4}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
