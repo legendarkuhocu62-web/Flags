@@ -579,3 +579,16 @@ jobs:
           grep -RIn -B 18 -A 32 --include='*.smali' 'MainActivity;->L(' decoded/smali* | head -n 1500 || true
           echo "=== MainActivity.L parser result calls ==="
           grep -n -B 18 -A 35 -E 'MainActivity;->J\(|Lsu/happ/proxyutility/plus/ThemeImportBridge;|Llf3;->' "$f" | head -n 1000 || true
+
+      - name: Trace MainActivity.K parser dispatch and error result
+        if: always()
+        run: |
+          echo "=== MainActivity.K Smali exact body ==="
+          f=$(find decoded/smali* -type f -path '*/su/happ/proxyutility/feature/main/MainActivity.smali' -print -quit)
+          line=$(grep -n '^.method public final K(Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;ZLb91;)Ljava/lang/Object;' "$f" | head -n1 | cut -d: -f1)
+          echo "K starts at line $line"
+          [ -z "$line" ] || sed -n "${line},$((line+1800))p" "$f"
+          echo "=== Parser class and error result references in K ==="
+          [ -z "$line" ] || sed -n "${line},$((line+1800))p" "$f" | grep -n -B 12 -A 18 -E 'invoke-(static|virtual|interface)|Parsing|parse|Json|JSON|Import|invalid|wf3|vf3|rf3|uf3|tf3|sf3|qf3'
+          echo "=== Java source parser clues ==="
+          grep -RIn -B 8 -A 24 --include='*.java' -E 'dialog_subscription_update_msg_parsing_error_invalid|JsonReader|JSONObject\(' jadx-out/sources/su/happ/proxyutility | head -n 900 || true
