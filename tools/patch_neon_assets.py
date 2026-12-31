@@ -229,7 +229,7 @@ cls = f""".class public final {A}
     instance-of v0, p0, Landroid/widget/TextView;
     if-eqz v0, :children
     check-cast p0, Landroid/widget/TextView;
-    invoke-virtual {p0}, Landroid/widget/TextView;->getText()Ljava/lang/CharSequence;
+    invoke-virtual {{p0}}, Landroid/widget/TextView;->getText()Ljava/lang/CharSequence;
     move-result-object v0
     if-eqz v0, :children
     invoke-interface {v0}, Ljava/lang/CharSequence;->toString()Ljava/lang/String;
@@ -252,7 +252,7 @@ cls = f""".class public final {A}
     instance-of v0, p0, Landroid/view/ViewGroup;
     if-eqz v0, :done
     check-cast p0, Landroid/view/ViewGroup;
-    invoke-virtual {p0}, Landroid/view/ViewGroup;->getChildCount()I
+    invoke-virtual {{p0}}, Landroid/view/ViewGroup;->getChildCount()I
     move-result v0
     const/4 v1, 0x0
     :loop
