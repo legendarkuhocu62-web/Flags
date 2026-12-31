@@ -12,13 +12,19 @@ res = root / "res/drawable-nodpi"
 res.mkdir(parents=True, exist_ok=True)
 shutil.copy2(assets / "background.png", res / "neon_background.png")
 shutil.copy2(assets / "power_button.png", res / "neon_power_button.png")
-assert (assets / "subscription_card.png").is_file(), "Neon subscription card layer missing"
-shutil.copy2(assets / "subscription_card.png", res / "neon_subscription_card.png")
-# Preserve each extracted card shell as a separate graphic resource.
-for index in range(1, 6):
-    card = assets / f"server_card_{index}.png"
-    assert card.is_file(), f"Neon server card layer missing: {card}"
-    shutil.copy2(card, res / f"neon_server_card_{index}.png")
+# Cards are shape drawables: a stretched bitmap bends the corners and moves a
+# baked-in divider across the announcement text.
+shapes = root / "res/drawable"
+shapes.mkdir(parents=True, exist_ok=True)
+for name, fill, stroke in (("neon_server_card_1", "#FF14172A", "#FF343A5E"),
+                           ("neon_subscription_card", "#FF171B2E", "#FF3D4366")):
+    (shapes / f"{name}.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+        f'    <solid android:color="{fill}" />\n'
+        f'    <stroke android:width="1dp" android:color="{stroke}" />\n'
+        '    <corners android:radius="12dp" />\n'
+        '</shape>\n')
 
 smali = root / "smali_classes3/su/happ/proxyutility/plus"
 smali.mkdir(parents=True, exist_ok=True)
@@ -118,6 +124,10 @@ cls = f""".class public final {A}
     move-result-object v3
     if-eqz v3, :status_labels
     invoke-virtual {{v3}}, Landroid/view/View;->bringToFront()V
+    new-instance v4, Lorg/json/JSONObject;
+    const-string v5, "{{\\"buttonColor\\":\\"#0F152D\\",\\"powerIconColor\\":\\"#48E9FF\\"}}"
+    invoke-direct {{v4, v5}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
+    invoke-static {{v3, v4}}, Lsu/happ/proxyutility/plus/JsonPower;->attach(Landroid/view/View;Lorg/json/JSONObject;)V
     :status_labels
     const-string v3, "btn_power_disconnect"
     const-string v4, "id"
@@ -279,6 +289,100 @@ cls = f""".class public final {A}
     const-string v2, "Delayed Neon card skin failed"
     invoke-static {{v1, v2, v0}}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
     return-void
+.end method
+
+.method public static bound(Landroid/view/View;)V
+    .locals 5
+    :try_start
+    invoke-virtual {{p0}}, Landroid/view/View;->getContext()Landroid/content/Context;
+    move-result-object v0
+    const-string v1, "happ_plus_theme"
+    const/4 v2, 0x0
+    invoke-virtual {{v0, v1, v2}}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    move-result-object v1
+    const-string v2, "graphic_theme_id"
+    const-string v3, ""
+    invoke-interface {{v1, v2, v3}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    const-string v2, "neon"
+    invoke-virtual {{v2, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :done
+
+    const-string v1, "neon_server_card_1"
+    const-string v2, "drawable"
+    invoke-static {{v0, v1, v2}}, {A}->id(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v3
+    const-string v1, "cl_config"
+    const-string v2, "id"
+    invoke-static {{v0, v1, v2}}, {A}->id(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v4
+    if-eqz v3, :subscription
+    invoke-static {{p0, v4, v3}}, {A}->skinServerRows(Landroid/view/View;II)V
+
+    :subscription
+    const-string v1, "neon_subscription_card"
+    const-string v2, "drawable"
+    invoke-static {{v0, v1, v2}}, {A}->id(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v3
+    const-string v1, "config_group_collapsed_part"
+    const-string v2, "id"
+    invoke-static {{v0, v1, v2}}, {A}->id(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v4
+    if-eqz v3, :marker
+    invoke-static {{p0, v4, v3}}, {A}->skinServerRows(Landroid/view/View;II)V
+    const-string v1, "config_group_meta_info"
+    const-string v2, "id"
+    invoke-static {{v0, v1, v2}}, {A}->id(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v4
+    invoke-static {{p0, v4}}, {A}->clearBackgroundById(Landroid/view/View;I)V
+    const-string v1, "config_group_meta_info_layout"
+    const-string v2, "id"
+    invoke-static {{v0, v1, v2}}, {A}->id(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v4
+    invoke-static {{p0, v4}}, {A}->clearBackgroundById(Landroid/view/View;I)V
+    const-string v1, "config_group_meta_info_announce_layout"
+    const-string v2, "id"
+    invoke-static {{v0, v1, v2}}, {A}->id(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v4
+    invoke-static {{p0, v4}}, {A}->clearBackgroundById(Landroid/view/View;I)V
+    const-string v1, "config_group_meta_progress"
+    const-string v2, "id"
+    invoke-static {{v0, v1, v2}}, {A}->id(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v4
+    invoke-static {{p0, v4}}, {A}->clearBackgroundById(Landroid/view/View;I)V
+
+    :marker
+    const-string v1, "config_activated"
+    const-string v2, "id"
+    invoke-static {{v0, v1, v2}}, {A}->id(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v4
+    if-eqz v4, :done
+    invoke-virtual {{p0, v4}}, Landroid/view/View;->findViewById(I)Landroid/view/View;
+    move-result-object v1
+    if-eqz v1, :done
+    const v2, -0xb71601
+    invoke-static {{v2}}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+    move-result-object v2
+    invoke-virtual {{v1, v2}}, Landroid/view/View;->setBackgroundTintList(Landroid/content/res/ColorStateList;)V
+    :done
+    :try_end
+    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :failed
+    return-void
+    :failed
+    move-exception v0
+    return-void
+.end method
+
+.method private static id(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)I
+    .locals 2
+    invoke-virtual {{p0}}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+    move-result-object v0
+    invoke-virtual {{p0}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    move-result-object v1
+    invoke-virtual {{v0, p1, p2, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    return v0
 .end method
 
 # Clear only opaque theme fills inside the subscription card shell.
@@ -517,6 +621,12 @@ cls = f""".class public final {A}
 """)
 
 # ThemeLib.attach is called after JsonPainter.styleMain on every MainActivity creation.
+painter = smali / "JsonPainter.smali"
+ps = painter.read_text()
+assert ps.count("    # graphic-bound-hook\n") == 1, "JsonPainter.bound hook missing"
+painter.write_text(ps.replace("    # graphic-bound-hook\n",
+    f"    invoke-static {{p0}}, {A}->bound(Landroid/view/View;)V\n"))
+
 main = list(root.glob("smali*/su/happ/proxyutility/feature/main/MainActivity.smali"))
 assert len(main) == 1, "Expected exactly one MainActivity Smali"
 s = main[0].read_text()
