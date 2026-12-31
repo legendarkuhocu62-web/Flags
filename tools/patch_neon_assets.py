@@ -229,37 +229,37 @@ cls = f""".class public final {A}
     instance-of v0, p0, Landroid/widget/TextView;
     if-eqz v0, :children
     check-cast p0, Landroid/widget/TextView;
-    invoke-virtual {{p0}}, Landroid/widget/TextView;->getText()Ljava/lang/CharSequence;
+    invoke-virtual {{{p0}}}, Landroid/widget/TextView;->getText()Ljava/lang/CharSequence;
     move-result-object v0
     if-eqz v0, :children
-    invoke-interface {v0}, Ljava/lang/CharSequence;->toString()Ljava/lang/String;
+    invoke-interface {{v0}}, Ljava/lang/CharSequence;->toString()Ljava/lang/String;
     move-result-object v0
-    invoke-virtual {v0}, Ljava/lang/String;->toLowerCase()Ljava/lang/String;
+    invoke-virtual {{v0}}, Ljava/lang/String;->toLowerCase()Ljava/lang/String;
     move-result-object v0
     const-string v1, "vpn"
-    invoke-virtual {v0, v1}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+    invoke-virtual {{v0, v1}}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
     move-result v0
     if-eqz v0, :children
     const-string v0, "disclosureHeaderTextColor"
-    invoke-virtual {p1, v0}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
+    invoke-virtual {{p1, v0}}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
     move-result-object v0
-    invoke-static {v0}, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
+    invoke-static {{v0}}, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
     move-result v0
     const/high16 v1, 0x41400000
     const/4 v2, 0x0
-    invoke-virtual {p0, v1, v2, v2, v0}, Landroid/widget/TextView;->setShadowLayer(FFFI)V
+    invoke-virtual {{p0, v1, v2, v2, v0}}, Landroid/widget/TextView;->setShadowLayer(FFFI)V
     :children
     instance-of v0, p0, Landroid/view/ViewGroup;
     if-eqz v0, :done
     check-cast p0, Landroid/view/ViewGroup;
-    invoke-virtual {{p0}}, Landroid/view/ViewGroup;->getChildCount()I
+    invoke-virtual {{{p0}}}, Landroid/view/ViewGroup;->getChildCount()I
     move-result v0
     const/4 v1, 0x0
     :loop
     if-ge v1, v0, :done
-    invoke-virtual {p0, v1}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+    invoke-virtual {{p0, v1}}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
     move-result-object v2
-    invoke-static {v2, p1}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glowVpnTree(Landroid/view/View;Lorg/json/JSONObject;)V
+    invoke-static {{v2, p1}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glowVpnTree(Landroid/view/View;Lorg/json/JSONObject;)V
     add-int/lit8 v1, v1, 0x1
     goto :loop
     :done
