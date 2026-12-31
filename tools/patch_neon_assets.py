@@ -178,6 +178,12 @@ cls = f""".class public final {A}
     invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
     const-string v1, "announce_text"
     invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
+    # Also style visible brand/title labels by their actual text, not guessed resource IDs.
+    invoke-virtual {{v0}}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+    move-result-object v1
+    invoke-virtual {{v1}}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+    move-result-object v1
+    invoke-static {{v1, v2}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glowVpnTree(Landroid/view/View;Lorg/json/JSONObject;)V
     :done
     :try_end
     .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :failed
@@ -212,6 +218,50 @@ cls = f""".class public final {A}
     const/high16 v2, 0x41000000
     const/4 v3, 0x0
     invoke-virtual {{v0, v2, v3, v3, v1}}, Landroid/widget/TextView;->setShadowLayer(FFFI)V
+    :done
+    return-void
+.end method
+
+# Walk the live view tree so the visible VPN title glows even when Happ changes its ID.
+.method private static glowVpnTree(Landroid/view/View;Lorg/json/JSONObject;)V
+    .locals 8
+    if-eqz p0, :done
+    instance-of v0, p0, Landroid/widget/TextView;
+    if-eqz v0, :children
+    check-cast p0, Landroid/widget/TextView;
+    invoke-virtual {p0}, Landroid/widget/TextView;->getText()Ljava/lang/CharSequence;
+    move-result-object v0
+    if-eqz v0, :children
+    invoke-interface {v0}, Ljava/lang/CharSequence;->toString()Ljava/lang/String;
+    move-result-object v0
+    invoke-virtual {v0}, Ljava/lang/String;->toLowerCase()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "vpn"
+    invoke-virtual {v0, v1}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+    move-result v0
+    if-eqz v0, :children
+    const-string v0, "disclosureHeaderTextColor"
+    invoke-virtual {p1, v0}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    invoke-static {v0}, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
+    move-result v0
+    const/high16 v1, 0x41400000
+    const/4 v2, 0x0
+    invoke-virtual {p0, v1, v2, v2, v0}, Landroid/widget/TextView;->setShadowLayer(FFFI)V
+    :children
+    instance-of v0, p0, Landroid/view/ViewGroup;
+    if-eqz v0, :done
+    check-cast p0, Landroid/view/ViewGroup;
+    invoke-virtual {p0}, Landroid/view/ViewGroup;->getChildCount()I
+    move-result v0
+    const/4 v1, 0x0
+    :loop
+    if-ge v1, v0, :done
+    invoke-virtual {p0, v1}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+    move-result-object v2
+    invoke-static {v2, p1}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glowVpnTree(Landroid/view/View;Lorg/json/JSONObject;)V
+    add-int/lit8 v1, v1, 0x1
+    goto :loop
     :done
     return-void
 .end method
