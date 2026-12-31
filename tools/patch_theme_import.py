@@ -7,24 +7,20 @@ assert len(main_candidates) == 1, main_candidates
 main = main_candidates[0]
 src = main.read_text()
 
-# Route only raw JSON text through the theme detector before Happ's native parser.
-# MainActivity.N(), which handles ordinary clipboard paste, is deliberately untouched.
-sig = ".method public final Q(Ljava/lang/String;ZLd91;)Ljava/lang/Object;"
-needle = """    if-nez p3, :cond_6
-
-    .line 61"""
-assert src.count(sig) == 1, "MainActivity.Q signature not found exactly once"
-assert src.count(needle) == 1, "Q raw-text insertion point changed"
-hook = """    if-nez p3, :cond_6
-
-    invoke-static {p0, p1}, Lsu/happ/proxyutility/plus/ThemeImportBridge;->tryImport(Landroid/app/Activity;Ljava/lang/String;)Z
+# The clipboard paste coroutine calls MainActivity.L(), which forwards the raw
+# clipboard string to K(). Intercept in L() immediately before that dispatch.
+# The detector returns false for normal VPN configs, preserving the original flow.
+sig = ".method public static L(Lsu/happ/proxyutility/feature/main/MainActivity;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Lb91;I)Ljava/lang/Object;"
+needle = """    invoke-virtual/range {v2 .. v10}, Lsu/happ/proxyutility/feature/main/MainActivity;->K(Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;ZLb91;)Ljava/lang/Object;"""
+assert src.count(sig) == 1, "MainActivity.L synthetic wrapper not found exactly once"
+assert src.count(needle) == 1, "L-to-K dispatch point changed"
+hook = """    invoke-static {p0, p1}, Lsu/happ/proxyutility/plus/ThemeImportBridge;->tryImport(Landroid/app/Activity;Ljava/lang/String;)Z
     move-result v1
     if-eqz v1, :theme_import_continue
     sget-object v1, Lx29;->a:Lx29;
     return-object v1
     :theme_import_continue
-
-    .line 61"""
+    invoke-virtual/range {v2 .. v10}, Lsu/happ/proxyutility/feature/main/MainActivity;->K(Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;ZLb91;)Ljava/lang/Object;"""
 src = src.replace(needle, hook, 1)
 main.write_text(src)
 
