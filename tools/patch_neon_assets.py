@@ -28,7 +28,7 @@ cls = f""".class public final {A}
 .super Ljava/lang/Object;
 
 .method public static apply(Landroid/app/Activity;)V
-     .locals 8
+    .locals 8
     :try_start
     const-string v0, "happ_plus_theme"
     const/4 v1, 0x0
@@ -155,18 +155,22 @@ cls = f""".class public final {A}
     move-result v3
     invoke-static {{v4, v3}}, {A}->clearBackgroundById(Landroid/view/View;I)V
     const-string v2, "config_group_meta_info"
+    const-string v3, "id"
     invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
     invoke-static {{v4, v3}}, {A}->clearBackgroundById(Landroid/view/View;I)V
     const-string v2, "config_group_meta_info_layout"
+    const-string v3, "id"
     invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
     invoke-static {{v4, v3}}, {A}->clearBackgroundById(Landroid/view/View;I)V
     const-string v2, "config_group_meta_info_announce_layout"
+    const-string v3, "id"
     invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
     invoke-static {{v4, v3}}, {A}->clearBackgroundById(Landroid/view/View;I)V
     const-string v2, "config_group_meta_progress"
+    const-string v3, "id"
     invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
     invoke-static {{v4, v3}}, {A}->clearBackgroundById(Landroid/view/View;I)V
