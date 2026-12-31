@@ -94,6 +94,119 @@ cls = f""".class public final {A}
 """
 (smali / "NeonAssets.smali").write_text(cls)
 
+(smali / "NeonTextStyle.smali").write_text(f""".class public final Lsu/happ/proxyutility/plus/NeonTextStyle;
+.super Ljava/lang/Object;
+.implements Ljava/lang/Runnable;
+
+.field private final activity:Landroid/app/Activity;
+
+.method private constructor <init>(Landroid/app/Activity;)V
+    .locals 0
+    invoke-direct {{p0}}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, Lsu/happ/proxyutility/plus/NeonTextStyle;->activity:Landroid/app/Activity;
+    return-void
+.end method
+
+.method public static apply(Landroid/app/Activity;)V
+    .locals 4
+    new-instance v0, Lsu/happ/proxyutility/plus/NeonTextStyle;
+    invoke-direct {{v0, p0}}, Lsu/happ/proxyutility/plus/NeonTextStyle;-><init>(Landroid/app/Activity;)V
+    invoke-virtual {{p0}}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+    move-result-object v1
+    invoke-virtual {{v1}}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+    move-result-object v1
+    const-wide/16 v2, 0x258
+    invoke-virtual {{v1, v0, v2, v3}}, Landroid/view/View;->postDelayed(Ljava/lang/Runnable;J)Z
+    return-void
+.end method
+
+.method public run()V
+    .locals 4
+    :try_start
+    iget-object v0, p0, Lsu/happ/proxyutility/plus/NeonTextStyle;->activity:Landroid/app/Activity;
+    const-string v1, "happ_plus_theme"
+    const/4 v2, 0x0
+    invoke-virtual {{v0, v1, v2}}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    move-result-object v1
+    const-string v2, "mode"
+    const-string v3, "json"
+    invoke-interface {{v1, v2, v3}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v2
+    const-string v3, "graphic"
+    invoke-virtual {{v3, v2}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :done
+    const-string v2, "graphic_json"
+    const-string v3, ""
+    invoke-interface {{v1, v2, v3}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    new-instance v2, Lorg/json/JSONObject;
+    invoke-direct {{v2, v1}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
+    const-string v1, "happPreset"
+    invoke-virtual {{v2, v1}}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    const-string v3, "neon"
+    invoke-virtual {{v3, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :done
+    const-string v1, "btn_power_disconnect"
+    const-string v3, "buttonTimerColor"
+    invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
+    const-string v1, "btn_power_connected_time"
+    invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
+    const-string v1, "tv_test_current_config"
+    invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
+    const-string v1, "config_group_name"
+    const-string v3, "disclosureHeaderTextColor"
+    invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
+    const-string v1, "config_name"
+    invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
+    const-string v1, "traffic_count"
+    const-string v3, "subscriptionInfoTextColor"
+    invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
+    const-string v1, "expire_text"
+    invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
+    const-string v1, "announce_text"
+    invoke-static {{v0, v2, v1, v3}}, Lsu/happ/proxyutility/plus/NeonTextStyle;->glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
+    :done
+    :try_end
+    .catch Ljava/lang/Exception; {{:try_start .. :try_end}} :failed
+    return-void
+    :failed
+    move-exception v0
+    const-string v1, "ThemeArt"
+    const-string v2, "Neon text glow failed"
+    invoke-static {{v1, v2, v0}}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    return-void
+.end method
+
+.method private static glow(Landroid/app/Activity;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V
+    .locals 6
+    invoke-virtual {{p0}}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+    move-result-object v0
+    invoke-virtual {{p0}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    move-result-object v1
+    const-string v2, "id"
+    invoke-virtual {{v0, p2, v2, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    if-eqz v0, :done
+    invoke-virtual {{p0, v0}}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+    move-result-object v0
+    instance-of v1, v0, Landroid/widget/TextView;
+    if-eqz v1, :done
+    check-cast v0, Landroid/widget/TextView;
+    invoke-virtual {{p1, p3}}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    invoke-static {{v1}}, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
+    move-result v1
+    const/high16 v2, 0x41000000
+    const/4 v3, 0x0
+    invoke-virtual {{v0, v2, v3, v3, v1}}, Landroid/widget/TextView;->setShadowLayer(FFFI)V
+    :done
+    return-void
+.end method
+""")
+
 # ThemeLib.attach is called after JsonPainter.styleMain on every MainActivity creation.
 main = list(root.glob("smali*/su/happ/proxyutility/feature/main/MainActivity.smali"))
 assert len(main) == 1, "Expected exactly one MainActivity Smali"
