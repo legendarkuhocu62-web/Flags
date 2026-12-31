@@ -59,12 +59,12 @@ face[:, :, :3] = (3, 3, 6)
 face[:, :, 3] = face_alpha
 Image.fromarray(face).save(out/"power_face.png")
 
-# Compose the exact power artwork in a square layer for the native ImageView.
-face_img = Image.open(out/"power_face.png").convert("RGBA")
+# Export ONLY the transparent neon strokes for the decorative ImageView.
+# Do not include the opaque face: Happ draws the live power glyph and connected
+# state/timer in its own views above the native button surface.
 ring_img = Image.open(out/"power_rings.png").convert("RGBA")
-combined = Image.alpha_composite(face_img, ring_img)
 half = round(218 * min(sx, sy))
-power_button = combined.crop((cx-half, cy-half, cx+half, cy+half))
+power_button = ring_img.crop((cx-half, cy-half, cx+half, cy+half))
 power_button.save(out/"power_button.png")
 
 # Reconstruct the wallpaper only where foreground controls obscure it.
@@ -166,14 +166,14 @@ subscription.save(out/"subscription_card.png")
 
 # Diagnostic composite; not an app overlay and not a substitute for live controls.
 bg = Image.open(out/"background.png").convert("RGBA")
-preview = Image.alpha_composite(bg, face_img)
+preview = Image.alpha_composite(bg, Image.open(out/"power_face.png").convert("RGBA"))
 preview = Image.alpha_composite(preview, ring_img)
 preview.save(out/"preview.png")
 meta = {
     "source": source.name, "width": w, "height": h,
     "center_672x1464": [337, 380],
     "layers": ["background.png", "power_face.png", "power_rings.png",
-               "power_button.png", "server_card_shells.png", "subscription_card.png"],
+               "power_button.png (transparent rings only)", "power_face.png (diagnostic only)", "server_card_shells.png", "subscription_card.png"],
     "reference_crops": ["crop_top_controls.png", "crop_power_button.png",
                         "crop_section_header.png", "crop_subscription_cards.png",
                         "crop_server_cards.png"],
