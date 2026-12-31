@@ -340,6 +340,7 @@ jobs:
           python3 tools/extract_neon_reference.py "тема 1 неон.jpg" theme-assets/neon
           test -s theme-assets/neon/background.png
           test -s theme-assets/neon/power_button.png
+          test -s theme-assets/neon/subscription_card.png
           for i in 1 2 3 4 5; do
             test -s "theme-assets/neon/server_card_${i}.png"
           done
