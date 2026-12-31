@@ -120,7 +120,7 @@ cls = f""".class public final {A}
     const-string v3, "drawable"
     invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v2
-    const-string v3, "config_card"
+    const-string v3, "cl_config"
     const-string v4, "id"
     invoke-virtual {{v0, v3, v4, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
@@ -137,7 +137,7 @@ cls = f""".class public final {A}
     const-string v3, "drawable"
     invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v2
-    const-string v3, "config_group_card"
+    const-string v3, "config_group_collapsed_part"
     const-string v4, "id"
     invoke-virtual {{v0, v3, v4, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v3
@@ -149,11 +149,6 @@ cls = f""".class public final {A}
     move-result-object v4
     invoke-static {{v4, v3, v2}}, {A}->skinServerRows(Landroid/view/View;II)V
     # Remove opaque native theme fills so the extracted subscription shell is visible.
-    const-string v2, "config_group_collapsed_part"
-    const-string v3, "id"
-    invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
-    move-result v3
-    invoke-static {{v4, v3}}, {A}->clearBackgroundById(Landroid/view/View;I)V
     const-string v2, "config_group_meta_info"
     const-string v3, "id"
     invoke-virtual {{v0, v2, v3, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
@@ -218,8 +213,8 @@ cls = f""".class public final {A}
     return-void
 .end method
 
-# Locate the actual RoundableLayout card surface (config_card), not its
-# inner text container. This preserves the native row contents and click target.
+# Locate the native clickable row container (cl_config). The outer
+# RoundableLayout clips the rounded bitmap shell; the click target stays live.
 .method private static skinServerRows(Landroid/view/View;II)V
     .locals 5
     if-eqz p0, :done
