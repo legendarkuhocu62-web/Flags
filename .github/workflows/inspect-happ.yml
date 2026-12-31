@@ -344,8 +344,13 @@ jobs:
           python3 tools/patch_theme_import.py decoded
           python3 tools/patch_theme_library.py decoded
           python3 tools/patch_crashlog.py decoded
+          # Re-resolve the file after patchers: a patch may move/create Smali
+          # files in another smali_classesN directory. Compare the same class,
+          # not a stale path captured before patching.
+          MAIN_ACTIVITY_AFTER=$(find decoded/smali* -path '*/su/happ/proxyutility/feature/main/MainActivity.smali' -print -quit)
+          test -n "$MAIN_ACTIVITY_AFTER"
           # The native paste handler must remain byte-for-byte unchanged.
-          sed -n '/^\.method .* N(/,/^\.end method/p' "$MAIN_ACTIVITY" > /tmp/native-paste-after.smali
+          sed -n '/^\.method .* N(/,/^\.end method/p' "$MAIN_ACTIVITY_AFTER" > /tmp/native-paste-after.smali
           cmp -s /tmp/native-paste-before.smali /tmp/native-paste-after.smali || {
             echo "Native MainActivity.N() paste handler was modified by a patch."
             diff -u /tmp/native-paste-before.smali /tmp/native-paste-after.smali || true
