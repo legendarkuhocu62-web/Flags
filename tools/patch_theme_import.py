@@ -78,5 +78,5 @@ smali = """.class public final Lsu/happ/proxyutility/plus/JsonThemeImport;
 .end method
 """
 out.write_text(smali)
-print(f"Patched {main}")
+print("Theme JSON helper generated; native paste handler left unchanged.")
 print(f"Created {out}")
