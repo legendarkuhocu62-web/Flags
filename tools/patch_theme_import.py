@@ -1,35 +1,9 @@
 from pathlib import Path
-import re
 import sys
 
 root = Path(sys.argv[1])
-main_candidates = list(root.glob("smali*/su/happ/proxyutility/feature/main/MainActivity.smali"))
-assert len(main_candidates) == 1, main_candidates
-main = main_candidates[0]
-src = main.read_text()
-sig = ".method public final N()V"
-assert src.count(sig) == 1, "MainActivity.N clipboard handler not found exactly once"
-method_start = src.index(sig)
-method_end = src.find(".end method", method_start)
-method = src[method_start:method_end]
-needle = """    invoke-static {p0}, Lx89;->g(Landroid/content/Context;)Ljava/lang/String;
-
-    .line 4
-    .line 5
-    .line 6
-    move-result-object v0"""
-assert method.count(needle) == 1, "Clipboard read point in MainActivity.N changed"
-hook = needle + """
-
-    # Intercept raw clipboard text before the normal config parser.
-    invoke-static {p0, v0}, Lsu/happ/proxyutility/plus/JsonThemeImport;->tryImport(Landroid/app/Activity;Ljava/lang/String;)Z
-    move-result v1
-    if-eqz v1, :theme_import_continue
-    return-void
-    :theme_import_continue"""
-method = method.replace(needle, hook, 1)
-src = src[:method_start] + method + src[method_end:]
-main.write_text(src)
+# Deliberately leave MainActivity.N() untouched: ordinary clipboard/config paste
+# must continue through Happ's native parser. Theme JSON paste is not intercepted.
 
 out = root / "smali_classes3/su/happ/proxyutility/plus/JsonThemeImport.smali"
 out.parent.mkdir(parents=True, exist_ok=True)
