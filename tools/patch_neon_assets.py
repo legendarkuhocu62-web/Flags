@@ -11,7 +11,11 @@ assert (assets / "power_button.png").is_file(), "Neon power layer missing"
 res = root / "res/drawable-nodpi"
 res.mkdir(parents=True, exist_ok=True)
 shutil.copy2(assets / "background.png", res / "neon_background.png")
-shutil.copy2(assets / "power_button.png", res / "neon_power_button.png")
+# the extracted ring is faint on a phone: raise its opacity (glow stays soft)
+from PIL import Image
+ring = Image.open(assets / "power_button.png").convert("RGBA")
+ring.putalpha(ring.getchannel("A").point(lambda v: min(255, int(v * 1.7))))
+ring.save(res / "neon_power_button.png")
 # Keep the individually extracted reference shells in the APK resources. These
 # are not flattened into live text; they remain available for the independent
 # Neon layout and prevent future patches from guessing at card proportions.
@@ -48,7 +52,44 @@ new_constraint = 'app:layout_constraintBottom_toTopOf="@id/btn_ai_helper"'
 assert old_constraint in row_tag.group(0), "Unexpected server-list bottom constraint"
 fixed_tag = row_tag.group(0).replace(old_constraint, new_constraint, 1)
 layout_text = layout_text[:row_tag.start()] + fixed_tag + layout_text[row_tag.end():]
+def restyle(text, view_id, changes, extra=""):
+    tag = re.search(r'<[\w.]+ android:id="@id/%s"[^>]*?(/?)>' % view_id, text)
+    assert tag, view_id + " not found in activity_main.xml"
+    new = tag.group(0)
+    for old, value in changes:
+        assert old in new, (view_id, old)
+        new = new.replace(old, value)
+    end = " />" if tag.group(1) else ">"
+    new = new[:-len(end)] + extra + end
+    return text[:tag.start()] + new + text[tag.end():]
+
+layout_text = restyle(layout_text, "btn_power_circle", [
+    ('android:maxWidth="217.0dip"', 'android:maxWidth="268.0dip"'),
+    ('android:maxHeight="217.0dip"', 'android:maxHeight="268.0dip"'),
+    ('app:layout_constraintHeight_max="217.0dip"', 'app:layout_constraintHeight_max="268.0dip"')])
+# The native button keeps its id, listeners and state; its violet bitmap is made invisible
+# and a dark face with a cyan power symbol is drawn as the background.
+layout_text = restyle(layout_text, "btn_power", [
+    ('android:layout_width="0.0dip"', 'android:layout_width="150.0dip"'),
+    ('android:layout_height="0.0dip"', 'android:layout_height="150.0dip"'),
+    ('android:maxWidth="217.0dip"', 'android:maxWidth="150.0dip"'),
+    ('android:maxHeight="217.0dip"', 'android:maxHeight="150.0dip"')],
+    ' android:background="@drawable/neon_power_face" android:tint="#00000000" android:tintMode="src_in"')
 neon_layout.write_text(layout_text)
+
+NS = 'xmlns:android="http://schemas.android.com/apk/res/android"'
+(root / "res/drawable/neon_power_glyph.xml").write_text(
+    f'<vector {NS} android:width="38dp" android:height="38dp" android:viewportWidth="24" android:viewportHeight="24">\n'
+    '    <path android:strokeColor="#FF48E9FF" android:strokeWidth="2.2" android:strokeLineCap="round"\n'
+    '        android:pathData="M12,3 L12,11 M7.2,6.3 A8,8 0 1,0 16.8,6.3" />\n'
+    '</vector>\n')
+(root / "res/drawable/neon_power_face.xml").write_text(
+    f'<layer-list {NS}>\n'
+    '    <item><shape android:shape="oval"><solid android:color="#FF0E1328" />'
+    '</shape></item>\n'
+    '    <item android:width="38dp" android:height="38dp" android:top="24dp" android:gravity="top|center_horizontal"\n'
+    '        android:drawable="@drawable/neon_power_glyph" />\n'
+    '</layer-list>\n')
 
 smali = root / "smali_classes3/su/happ/proxyutility/plus"
 smali.mkdir(parents=True, exist_ok=True)
@@ -149,10 +190,6 @@ cls = f""".class public final {A}
     move-result-object v3
     if-eqz v3, :status_labels
     invoke-virtual {{v3}}, Landroid/view/View;->bringToFront()V
-    new-instance v4, Lorg/json/JSONObject;
-    const-string v5, "{{\\"buttonColor\\":\\"#0F152D\\",\\"powerIconColor\\":\\"#48E9FF\\"}}"
-    invoke-direct {{v4, v5}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
-    invoke-static {{v3, v4}}, Lsu/happ/proxyutility/plus/JsonPower;->attach(Landroid/view/View;Lorg/json/JSONObject;)V
     :status_labels
     const-string v3, "btn_power_disconnect"
     const-string v4, "id"
@@ -479,31 +516,32 @@ cls = f""".class public final {A}
     .locals 5
     const-string v0, "happ_plus_theme"
     const/4 v1, 0x0
-    invoke-virtual {p0, v0, v1}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    invoke-virtual {{p0, v0, v1}}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
     move-result-object v0
     const-string v1, "mode"
     const-string v2, "json"
-    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     move-result-object v0
+    move-object v4, v0
     const-string v1, "graphic"
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    invoke-virtual {{v1, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v0
     if-eqz v0, :original
     const-string v1, "graphic_theme_id"
     const-string v2, ""
-    invoke-interface {v4, v1, v2}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-interface {{v4, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     move-result-object v0
     const-string v1, "neon"
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    invoke-virtual {{v1, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v0
     if-eqz v0, :original
-    invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+    invoke-virtual {{p0}}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
     move-result-object v0
-    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    invoke-virtual {{p0}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
     move-result-object v3
     const-string v1, "activity_main_neon"
     const-string v2, "layout"
-    invoke-virtual {v0, v1, v2, v3}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    invoke-virtual {{v0, v1, v2, v3}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
     move-result v0
     if-eqz v0, :original
     return v0
