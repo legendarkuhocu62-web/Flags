@@ -12,6 +12,15 @@ res = root / "res/drawable-nodpi"
 res.mkdir(parents=True, exist_ok=True)
 shutil.copy2(assets / "background.png", res / "neon_background.png")
 shutil.copy2(assets / "power_button.png", res / "neon_power_button.png")
+# Keep the individually extracted reference shells in the APK resources. These
+# are not flattened into live text; they remain available for the independent
+# Neon layout and prevent future patches from guessing at card proportions.
+for index in range(1, 6):
+    source = assets / f"server_card_{index}.png"
+    assert source.is_file(), f"Neon reference server card {index} missing"
+    shutil.copy2(source, res / f"neon_server_card_ref_{index}.png")
+assert (assets / "subscription_card.png").is_file(), "Neon subscription shell missing"
+shutil.copy2(assets / "subscription_card.png", res / "neon_subscription_card_ref.png")
 # Cards are shape drawables: a stretched bitmap bends the corners and moves a
 # baked-in divider across the announcement text.
 shapes = root / "res/drawable"
