@@ -338,6 +338,7 @@ jobs:
       - name: Extract Neon reference layers
         run: |
           python3 tools/extract_neon_reference.py "тема 1 неон.jpg" theme-assets/neon
+          cp tools/NEON_REFERENCE_SPEC.md theme-assets/neon/REFERENCE_SPEC.md
           test -s theme-assets/neon/background.png
           test -s theme-assets/neon/power_button.png
           test -s theme-assets/neon/subscription_card.png
