@@ -517,12 +517,11 @@ cls = f""".class public final {A}
     const-string v0, "happ_plus_theme"
     const/4 v1, 0x0
     invoke-virtual {{p0, v0, v1}}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
-    move-result-object v0
+    move-result-object v4
     const-string v1, "mode"
     const-string v2, "json"
-    invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-interface {{v4, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     move-result-object v0
-    move-object v4, v0
     const-string v1, "graphic"
     invoke-virtual {{v1, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v0
