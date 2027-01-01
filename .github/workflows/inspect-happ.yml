@@ -657,3 +657,5 @@ jobs:
           grep -n -B 55 -A 145 'ThemeImportBridge;->tryImport' "$f" || true
           echo "=== Runtime paste coroutine vs4 call targets ==="
           grep -RIn -B 18 -A 30 --include='*.smali' 'Lvs4;->' decoded/smali* | head -n 1400 || true
+
+# Rebuild after updating the Neon asset patcher.
