@@ -517,10 +517,11 @@ cls = f""".class public final {A}
     const-string v0, "happ_plus_theme"
     const/4 v1, 0x0
     invoke-virtual {{p0, v0, v1}}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
-    move-result-object v4
+    move-result-object v0
+    move-object v4, v0
     const-string v1, "mode"
     const-string v2, "json"
-    invoke-interface {{v4, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-interface {{v0, v1, v2}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     move-result-object v0
     const-string v1, "graphic"
     invoke-virtual {{v1, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -754,3 +755,141 @@ replacement = m.group(0) + f"\n{m.group(1)}invoke-static {{{m.group(2)}}}, {A}->
 s = s[:m.start()] + replacement + s[m.end():]
 main[0].write_text(s)
 print("Neon reference artwork installed; native power control and other views remain native.")
+
+
+# ---------------------------------------------------------------- fixes on top of the Neon patch
+def only(pattern):
+    found = list(root.glob(pattern)); assert len(found) == 1, (pattern, found); return found[0]
+PP = "Lsu/happ/proxyutility/plus/"
+
+# JSON residue after JSON -> Neon: bound() fell through to the old JSON painter that is still in memory
+jp = only("smali*/su/happ/proxyutility/plus/JsonPainter.smali")
+t, n = re.subn(r"( *invoke-static \{p0\}, " + PP + r"NeonAssets;->bound\(Landroid/view/View;\)V\n)", lambda m: m[1] + "    return-void\n", jp.read_text())
+assert n == 1, "bound() changed"
+jp.write_text(t)
+
+# soft glow: translucent wider strokes under the sharp line
+NS = 'xmlns:android="http://schemas.android.com/apk/res/android"'
+ARC = "M12,3 L12,11 M7.2,6.3 A8,8 0 1,0 16.8,6.3"
+paths = "".join(f'    <path android:strokeColor="{c}" android:strokeWidth="{w}" android:strokeLineCap="round" android:pathData="{ARC}" />\n'
+                for c, w in (("#1848E9FF", "5.5"), ("#3848E9FF", "3.8"), ("#FF6FEFFF", "2")))
+(root / "res/drawable/neon_power_glyph.xml").write_text(
+    f'<vector {NS} android:width="40dp" android:height="40dp" android:viewportWidth="24" android:viewportHeight="24">\n{paths}</vector>\n')
+rings = "".join(f'    <item android:left="{i}dp" android:top="{i}dp" android:right="{i}dp" android:bottom="{i}dp"><shape android:shape="oval">'
+                f'<stroke android:width="{w}dp" android:color="{c}" /></shape></item>\n'
+                for i, w, c in ((0, 9, "#0C48E9FF"), (2, 5, "#1648E9FF"), (3.5, 2, "#3A5AB8FF")))
+for name, glyph in (("neon_power_face", 'android:gravity="center"'),
+                    ("neon_power_face_on", 'android:top="24dp" android:gravity="top|center_horizontal"')):
+    (root / f"res/drawable/{name}.xml").write_text(
+        f'<layer-list {NS}>\n    <item><shape android:shape="oval"><solid android:color="#FF0B0F20" /></shape></item>\n{rings}'
+        f'    <item android:width="40dp" android:height="40dp" {glyph} android:drawable="@drawable/neon_power_glyph" />\n</layer-list>\n')
+
+# symbol centred while off, above the status text while connecting/connected
+F = PP + "NeonFace;"
+face = only("smali*/su/happ/proxyutility/plus/NeonAssets.smali").parent / "NeonFace.smali"
+face.write_text(f""".class public final {F}
+.super Ljava/lang/Object;
+.implements Landroid/view/ViewTreeObserver$OnPreDrawListener;
+
+.field private final button:Landroid/view/View;
+.field private final status:Landroid/view/View;
+.field private final time:Landroid/view/View;
+.field private shown:I
+
+.method private constructor <init>(Landroid/view/View;Landroid/view/View;Landroid/view/View;)V
+    .locals 1
+    invoke-direct {{p0}}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, {F}->button:Landroid/view/View;
+    iput-object p2, p0, {F}->status:Landroid/view/View;
+    iput-object p3, p0, {F}->time:Landroid/view/View;
+    const/4 v0, -0x1
+    iput v0, p0, {F}->shown:I
+    return-void
+.end method
+
+.method private static find(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;)I
+    .locals 2
+    invoke-virtual {{p0}}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+    move-result-object v0
+    invoke-virtual {{p0}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    move-result-object v1
+    invoke-virtual {{v0, p1, p2, v1}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    return v0
+.end method
+
+.method public static attach(Landroid/app/Activity;)V
+    .locals 5
+    const-string v0, "id"
+    const-string v1, "btn_power"
+    invoke-static {{p0, v1, v0}}, {F}->find(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v1
+    invoke-virtual {{p0, v1}}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+    move-result-object v1
+    const-string v2, "btn_power_disconnect"
+    invoke-static {{p0, v2, v0}}, {F}->find(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v2
+    invoke-virtual {{p0, v2}}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+    move-result-object v2
+    const-string v3, "btn_power_connected_time"
+    invoke-static {{p0, v3, v0}}, {F}->find(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v3
+    invoke-virtual {{p0, v3}}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+    move-result-object v3
+    if-eqz v1, :done
+    if-eqz v2, :done
+    if-eqz v3, :done
+    new-instance v4, {F}
+    invoke-direct {{v4, v1, v2, v3}}, {F}-><init>(Landroid/view/View;Landroid/view/View;Landroid/view/View;)V
+    invoke-virtual {{v1}}, Landroid/view/View;->getViewTreeObserver()Landroid/view/ViewTreeObserver;
+    move-result-object v0
+    invoke-virtual {{v0, v4}}, Landroid/view/ViewTreeObserver;->addOnPreDrawListener(Landroid/view/ViewTreeObserver$OnPreDrawListener;)V
+    :done
+    return-void
+.end method
+
+.method public onPreDraw()Z
+    .locals 5
+    const/4 v0, 0x0
+    iget-object v1, p0, {F}->status:Landroid/view/View;
+    invoke-virtual {{v1}}, Landroid/view/View;->getVisibility()I
+    move-result v1
+    if-eqz v1, :on
+    iget-object v1, p0, {F}->time:Landroid/view/View;
+    invoke-virtual {{v1}}, Landroid/view/View;->getVisibility()I
+    move-result v1
+    if-nez v1, :state
+    :on
+    const/4 v0, 0x1
+    :state
+    iget v1, p0, {F}->shown:I
+    if-eq v0, v1, :same
+    iput v0, p0, {F}->shown:I
+    const-string v1, "neon_power_face"
+    if-eqz v0, :name
+    const-string v1, "neon_power_face_on"
+    :name
+    iget-object v2, p0, {F}->button:Landroid/view/View;
+    invoke-virtual {{v2}}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+    move-result-object v3
+    invoke-virtual {{v2}}, Landroid/view/View;->getContext()Landroid/content/Context;
+    move-result-object v4
+    invoke-virtual {{v4}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    move-result-object v4
+    const-string v0, "drawable"
+    invoke-virtual {{v3, v1, v0, v4}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    invoke-virtual {{v2, v0}}, Landroid/view/View;->setBackgroundResource(I)V
+    :same
+    const/4 v0, 0x1
+    return v0
+.end method
+""")
+ts = only("smali*/su/happ/proxyutility/plus/NeonTextStyle.smali")
+t = ts.read_text()
+a_ = t.index(".method public run()V"); b_ = t.index(".end method", a_)
+body, n = re.subn(r"( *iget-object v0, p0, " + PP + r"NeonTextStyle;->activity:Landroid/app/Activity;\n)",
+                  lambda m: m[1] + f"    invoke-static {{v0}}, {F}->attach(Landroid/app/Activity;)V\n", t[a_:b_], count=1)
+assert n == 1
+ts.write_text(t[:a_] + body + t[b_:])
+print("Neon fixes applied")
