@@ -15,7 +15,19 @@ shutil.copy2(assets / "background.png", res / "neon_background.png")
 from PIL import Image
 ring = Image.open(assets / "power_button.png").convert("RGBA")
 ring.putalpha(ring.getchannel("A").point(lambda v: min(255, int(v * 1.7))))
-ring.save(res / "neon_power_button.png")
+from PIL import Image,ImageFilter,ImageChops
+def halo(ring):
+    # pad 18% so the light can fade out, then add a wide soft and a tighter bloom under the sharp rings
+    w=ring.width; W=int(w*1.18); base=Image.new("RGBA",(W,W),(0,0,0,0)); base.paste(ring,((W-w)//2,(W-w)//2))
+    # colour runs from cyan (top left) to violet (bottom right), like the reference
+    grad=Image.new("RGB",(2,2)); grad.putdata([(40,235,255),(60,150,255),(60,150,255),(165,60,255)])
+    grad=grad.resize((W,W),Image.BILINEAR)
+    a=base.getchannel("A").point(lambda v:255 if v>135 else 0)
+    wide=a.filter(ImageFilter.GaussianBlur(W*0.055)).point(lambda v:min(85,int(v*1.6)))
+    tight=a.filter(ImageFilter.GaussianBlur(W*0.016)).point(lambda v:min(140,int(v*1.35)))
+    light=grad.convert("RGBA"); light.putalpha(ImageChops.screen(wide,tight))
+    return Image.alpha_composite(light,base)
+halo(ring).save(res / "neon_power_button.png")
 # Keep the individually extracted reference shells in the APK resources. These
 # are not flattened into live text; they remain available for the independent
 # Neon layout and prevent future patches from guessing at card proportions.
@@ -64,9 +76,9 @@ def restyle(text, view_id, changes, extra=""):
     return text[:tag.start()] + new + text[tag.end():]
 
 layout_text = restyle(layout_text, "btn_power_circle", [
-    ('android:maxWidth="217.0dip"', 'android:maxWidth="268.0dip"'),
-    ('android:maxHeight="217.0dip"', 'android:maxHeight="268.0dip"'),
-    ('app:layout_constraintHeight_max="217.0dip"', 'app:layout_constraintHeight_max="268.0dip"')])
+    ('android:maxWidth="217.0dip"', 'android:maxWidth="316.0dip"'),
+    ('android:maxHeight="217.0dip"', 'android:maxHeight="316.0dip"'),
+    ('app:layout_constraintHeight_max="217.0dip"', 'app:layout_constraintHeight_max="316.0dip"')])
 # The native button keeps its id, listeners and state; its violet bitmap is made invisible
 # and a dark face with a cyan power symbol is drawn as the background.
 layout_text = restyle(layout_text, "btn_power", [
