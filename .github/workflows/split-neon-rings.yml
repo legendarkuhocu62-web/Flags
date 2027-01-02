@@ -7,6 +7,7 @@ on:
     paths:
       - "tools/split_neon_rings.py"
       - "tools/neon_rings_ref.png"
+      - ".github/workflows/split-neon-rings.yml"
 
 permissions:
   contents: write
