@@ -15,7 +15,7 @@ for p in [RING_REF, UI_REF, *files]:
     if not p.exists(): raise FileNotFoundError(p)
 
 src = Image.open(UI_REF).convert("RGBA")
-ring_size = 420
+ring_size = 420  # fixed shared diameter for all three variants
 sw, sh = src.size
 cx, cy = sw/2, sh*0.245
 bd = int(sw*0.365)
