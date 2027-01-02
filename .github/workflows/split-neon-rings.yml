@@ -8,6 +8,7 @@ on:
     paths:
       - "tools/split_neon_rings.py"
       - "tools/neon_ring_variants.py"
+      - "tools/neon_full_light_composition.py"
       - "tools/neon_rings_ref.png"
       - ".github/workflows/split-neon-rings.yml"
 
@@ -28,11 +29,13 @@ jobs:
         run: python tools/split_neon_rings.py
       - name: Build square colour-faithful halo comparison from original PNG
         run: python tools/neon_ring_variants.py
+      - name: Build full-screen light composition mockup
+        run: python tools/neon_full_light_composition.py
       - name: Commit generated layers and comparison
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tools/neon_ring_layers/*.png tools/neon_rings_layers_compare.png tools/neon_ring_ui_mockup.png tools/neon_ring_ui_variants.png
+          git add tools/neon_ring_layers/*.png tools/neon_rings_layers_compare.png tools/neon_ring_ui_mockup.png tools/neon_ring_ui_variants.png tools/neon_full_light_composition.png
           git commit -m "Add pixel-separated Neon ring layers" || exit 0
           git pull --rebase origin "$GITHUB_REF_NAME"
           git push
