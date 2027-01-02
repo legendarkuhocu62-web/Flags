@@ -1084,3 +1084,94 @@ f += f"""
 """
 face.write_text(f)
 print("Neon geometry follows the screen width")
+
+
+# ---- button block on the geometry of the stock Happ button, and NeonFace only inside the Neon layout
+def swap(text, old, new, count=1):
+    assert text.count(old) == count, (old[:60], text.count(old))
+    return text.replace(old, new)
+f = face.read_text()
+# attach() ran on every screen and painted the dark face over the stock button. Only the Neon
+# layout gives btn_power a background, so that is the marker.
+f, n = re.subn(r"(    if-eqz v1, :done\n)(    if-eqz v2, :done\n)",
+               lambda m: m[1] + "    invoke-virtual {v1}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;\n"
+                                "    move-result-object v4\n    if-eqz v4, :done\n" + m[2], f, count=1)
+assert n == 1
+# image alpha is overridden by TransitionDrawable while it animates; a zero image matrix is not
+f, n = re.subn(r"    invoke-virtual \{v0\}, Landroid/widget/ImageView;->getImageAlpha\(\)I\n.*?    :hidden\n",
+               """    invoke-virtual {v0}, Landroid/widget/ImageView;->getScaleType()Landroid/widget/ImageView$ScaleType;
+    move-result-object v1
+    sget-object v2, Landroid/widget/ImageView$ScaleType;->MATRIX:Landroid/widget/ImageView$ScaleType;
+    if-eq v1, v2, :hidden
+    invoke-virtual {v0, v2}, Landroid/widget/ImageView;->setScaleType(Landroid/widget/ImageView$ScaleType;)V
+    new-instance v1, Landroid/graphics/Matrix;
+    invoke-direct {v1}, Landroid/graphics/Matrix;-><init>()V
+    const/4 v2, 0x0
+    invoke-virtual {v1, v2, v2}, Landroid/graphics/Matrix;->setScale(FF)V
+    invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setImageMatrix(Landroid/graphics/Matrix;)V
+    :hidden
+""", f, flags=re.S)
+assert n == 1
+# stock Happ on this screen: button 0.487 of the width, outer ring 0.60, centre 0.563
+f = swap(f, "mul-int/lit16 v5, v3, 707", "mul-int/lit16 v5, v3, 760")
+f = swap(f, "mul-int/lit16 v6, v3, 560", "mul-int/lit16 v6, v3, 563")
+f = swap(f, "mul-int/lit16 v5, v3, 372", "mul-int/lit16 v5, v3, 487")
+# translate from where the ring really is after layout; let the glow draw outside its parent
+f = swap(f, "    sub-int/2addr v6, v8\n    int-to-float v6, v6\n", """    invoke-virtual {v1}, Landroid/view/View;->getTop()I
+    move-result v7
+    invoke-virtual {v1}, Landroid/view/View;->getHeight()I
+    move-result v8
+    if-eqz v8, :done
+    div-int/lit8 v8, v8, 0x2
+    add-int/2addr v7, v8
+    add-int/2addr v7, v4
+    mul-int/lit16 v6, v3, 563
+    div-int/lit16 v6, v6, 1000
+    sub-int/2addr v6, v7
+    int-to-float v6, v6
+    instance-of v7, v2, Landroid/view/ViewGroup;
+    if-eqz v7, :move
+    move-object v7, v2
+    check-cast v7, Landroid/view/ViewGroup;
+    const/4 v8, 0x0
+    invoke-virtual {v7, v8}, Landroid/view/ViewGroup;->setClipChildren(Z)V
+    invoke-virtual {v7, v8}, Landroid/view/ViewGroup;->setClipToPadding(Z)V
+    :move
+""")
+face.write_text(f)
+
+def rings():
+    # units: thousandths of the screen width. Canvas 760, bright ring on the button edge 487,
+    # glass band to 547, outer ring 600, light fading out to the canvas edge
+    K = 1.4; W = int(760 * K)
+    grad = Image.new("RGB", (2, 2)); grad.putdata([(40, 244, 255), (50, 175, 255), (80, 140, 255), (178, 55, 255)])
+    grad = grad.resize((W, W), Image.BILINEAR)
+    def ring(d, width, alpha):
+        m = Image.new("L", (W * 2, W * 2), 0); draw = ImageDraw.Draw(m); r = d * K; w = width * K * 2
+        draw.ellipse((W - r - w / 2, W - r - w / 2, W + r + w / 2, W + r + w / 2), fill=alpha)
+        draw.ellipse((W - r + w / 2, W - r + w / 2, W + r - w / 2, W + r - w / 2), fill=0)
+        return m.resize((W, W), Image.LANCZOS)
+    blur = lambda m, r: m.filter(ImageFilter.GaussianBlur(r * K))
+    a = Image.new("L", (W, W), 0)
+    for layer in (blur(ring(600, 50, 150), 40), blur(ring(512, 36, 235), 17),   # wide light
+                  ring(528, 44, 55),                                          # glass band
+                  ring(600, 3, 95), ring(547, 5, 185),                        # outer and middle rings
+                  blur(ring(494, 16, 255), 6), ring(494, 9, 255)):            # bright ring
+        a = ImageChops.screen(a, layer)
+    art = grad.convert("RGBA"); art.putalpha(a)
+    return art
+rings().save(next(root.glob("res/drawable*/neon_power_button.png")))
+for name, glyph, size in (("neon_power_face", 'android:gravity="center"', 56),
+                          ("neon_power_face_on", 'android:top="26dp" android:gravity="top|center_horizontal"', 42)):
+    (root / f"res/drawable/{name}.xml").write_text(
+        f'<layer-list {NS}>\n    <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp">'
+        '<shape android:shape="oval"><gradient android:type="radial" android:gradientRadius="80dp" '
+        'android:startColor="#FF18203F" android:endColor="#F50A0E20" /></shape></item>\n'
+        f'    <item android:width="{size}dp" android:height="{size}dp" {glyph} android:drawable="@drawable/neon_power_glyph" />\n</layer-list>\n')
+g = root / "res/drawable/neon_power_glyph.xml"
+g.write_text(g.read_text().replace('android:width="32dp"', 'android:width="56dp"').replace('android:height="32dp"', 'android:height="56dp"'))
+layout = root / "res/layout/activity_main_neon.xml"
+text = layout.read_text()
+text = text.replace('150.0dip', '190.0dip').replace('285.0dip', '300.0dip')   # upper limits; NeonFace sets the real size
+layout.write_text(text)
+print("Neon button on stock geometry")
