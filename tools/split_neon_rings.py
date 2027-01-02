@@ -126,7 +126,7 @@ ud.ellipse((bx, by, bx+button_d, by+button_d), fill=(7, 14, 28, 255), outline=(2
 # Power symbol, drawn cleanly in the centre.
 pcx, pcy = ui_w//2, by+button_d//2
 pr = int(button_d*0.17)
-ud.arc((pcx-pr, pcy-pr, pcx+pr, pcy+pr), start= forty_five := 48, end=312, fill=(104, 239, 255, 255), width=9)
+ud.arc((pcx-pr, pcy-pr, pcx+pr, pcy+pr), start=48, end=312, fill=(104, 239, 255, 255), width=9)
 ud.line((pcx, pcy-pr-15, pcx, pcy+int(pr*0.25)), fill=(104, 239, 255, 255), width=10)
 ud.text((ui_w//2, ry+ring_size+38), "ПОДКЛЮЧЕН", font=small_font, fill=(115, 237, 247, 255), anchor="mt")
 ud.text((ui_w//2, ry+ring_size+72), "00:12:48", font=small_font, fill=(204, 221, 235, 255), anchor="mt")
