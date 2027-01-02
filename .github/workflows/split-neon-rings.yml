@@ -1,0 +1,32 @@
+name: Split Neon ring reference
+
+on:
+  push:
+    branches:
+      - theme/neon-first-pass
+    paths:
+      - "tools/split_neon_rings.py"
+      - "tools/neon_rings_ref.png"
+
+permissions:
+  contents: write
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Pillow and NumPy
+        run: python -m pip install --upgrade pillow numpy
+      - name: Split original pixels into transparent layers
+        run: python tools/split_neon_rings.py
+      - name: Commit generated layers and comparison
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/neon_ring_layers/*.png tools/neon_rings_layers_compare.png
+          git commit -m "Add pixel-separated Neon ring layers" || exit 0
+          git push
