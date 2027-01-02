@@ -63,13 +63,14 @@ names = [
     "04_outer_trace_particles.png",
 ]
 for i, name in enumerate(names):
-    layer = np.dstack((rgb, alpha * weights[...,i])) * 255
+    # Keep RGB in its original 0..255 range; scale only the alpha channel.
+    layer = np.dstack((rgb, alpha * weights[...,i] * 255.0))
     Image.fromarray(np.clip(layer,0,255).astype(np.uint8), "RGBA").save(OUT/name)
 
 # Recompose the four weighted layers with additive alpha contribution. Since
 # RGB is identical to source, sum of weighted alphas restores original pixels.
 sum_alpha = np.clip(alpha * weights.sum(axis=2), 0, 1)
-re = np.dstack((rgb, sum_alpha*255))
+re = np.dstack((rgb, sum_alpha * 255.0))
 re_img = Image.fromarray(np.clip(re,0,255).astype(np.uint8), "RGBA")
 re_img.save(OUT / "05_recomposed.png")
 
