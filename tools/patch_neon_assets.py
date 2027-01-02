@@ -905,3 +905,76 @@ body, n = re.subn(r"( *iget-object v0, p0, " + PP + r"NeonTextStyle;->activity:L
 assert n == 1
 ts.write_text(t[:a_] + body + t[b_:])
 print("Neon fixes applied")
+
+# ---- button block drawn to the reference proportions, with fixed sizes
+from PIL import Image, ImageDraw, ImageFilter, ImageChops
+def rings():
+    # measured on the reference (px): bright ring d=250, middle d=326, outer d=402, canvas 475
+    K = 2; W = 475 * K; c = W / 2
+    grad = Image.new("RGB", (2, 2)); grad.putdata([(46, 240, 255), (70, 165, 255), (80, 150, 255), (170, 60, 255)])
+    grad = grad.resize((W, W), Image.BILINEAR)
+    def ring(d, width, alpha):
+        m = Image.new("L", (W * 2, W * 2), 0); r = d * K; w = width * K * 2
+        ImageDraw.Draw(m).ellipse((W - r - w / 2, W - r - w / 2, W + r + w / 2, W + r + w / 2), fill=alpha)
+        ImageDraw.Draw(m).ellipse((W - r + w / 2, W - r + w / 2, W + r - w / 2, W + r - w / 2), fill=0)
+        return m.resize((W, W), Image.LANCZOS)
+    blur = lambda m, r: m.filter(ImageFilter.GaussianBlur(r * K))
+    a = Image.new("L", (W, W), 0)
+    for layer in (blur(ring(326, 30, 120), 22), blur(ring(258, 16, 210), 9),      # wide light
+                  ring(288, 38, 42),                                              # glass band
+                  ring(402, 2, 62), ring(326, 3.5, 150),                          # outer and middle rings
+                  blur(ring(254, 9, 255), 3), ring(254, 5.5, 255)):               # bright ring at the button edge
+        a = ImageChops.screen(a, layer)
+    art = grad.convert("RGBA"); art.putalpha(a)
+    return art.resize((712, 712), Image.LANCZOS)
+
+rings().save(next(root.glob("res/drawable*/neon_power_button.png")))
+
+layout = root / "res/layout/activity_main_neon.xml"
+text = layout.read_text()
+def resize(text, view_id, dp):
+    tag = re.search(r'<[\w.]+ android:id="@id/%s"[^>]*?/?>' % view_id, text); assert tag, view_id
+    new = tag.group(0)
+    for attr in ("android:layout_width", "android:layout_height"):
+        new, n = re.subn(attr + r'="[^"]*"', f'{attr}="{dp}.0dip"', new); assert n == 1
+    new = re.sub(r'(android:max(?:Width|Height)|app:layout_constraint(?:Width|Height)_max)="[^"]*"', lambda m: f'{m[1]}="{dp}.0dip"', new)
+    new = re.sub(r' app:layout_constraint(?:Width|Height)_(?:percent|min)="[^"]*"| app:layout_constraintDimensionRatio="[^"]*"', "", new)
+    return text[:tag.start()] + new + text[tag.end():]
+text = resize(text, "btn_power_circle", 285)   # 150dp button * 475 / 250
+text = resize(text, "btn_power", 150)
+layout.write_text(text)
+
+for name, glyph in (("neon_power_face", 'android:gravity="center"'),
+                    ("neon_power_face_on", 'android:top="33dp" android:gravity="top|center_horizontal"')):
+    (root / f"res/drawable/{name}.xml").write_text(
+        f'<layer-list {NS}>\n    <item android:left="1.5dp" android:top="1.5dp" android:right="1.5dp" android:bottom="1.5dp">'
+        '<shape android:shape="oval"><solid android:color="#F20B0F20" /></shape></item>\n'
+        f'    <item android:width="32dp" android:height="32dp" {glyph} android:drawable="@drawable/neon_power_glyph" />\n</layer-list>\n')
+g = root / "res/drawable/neon_power_glyph.xml"
+g.write_text(g.read_text().replace('"40dp"', '"32dp"'))
+
+# The native bitmap is hidden with image alpha: a JSON color filter replaces a tint, but cannot undo alpha.
+f = face.read_text()
+f, n = re.subn(r"(\.method public onPreDraw\(\)Z\n    \.locals 5\n)", lambda m: m[1] + f"""    iget-object v0, p0, {F}->button:Landroid/view/View;
+    instance-of v1, v0, Landroid/widget/ImageView;
+    if-eqz v1, :hidden
+    check-cast v0, Landroid/widget/ImageView;
+    invoke-virtual {{v0}}, Landroid/widget/ImageView;->getImageAlpha()I
+    move-result v1
+    if-eqz v1, :hidden
+    const/4 v1, 0x0
+    invoke-virtual {{v0, v1}}, Landroid/widget/ImageView;->setImageAlpha(I)V
+    :hidden
+""", f)
+assert n == 1
+face.write_text(f)
+# attach as soon as the Neon views exist, not 600 ms later
+t = ts.read_text()
+t, n = re.subn(r" *invoke-static \{v0\}, " + re.escape(F) + r"->attach\(Landroid/app/Activity;\)V\n", "", t); assert n == 1
+ts.write_text(t)
+main = only("smali*/su/happ/proxyutility/feature/main/MainActivity.smali")
+t, n = re.subn(r"( *)invoke-static \{([vp]\d+)\}, " + PP + r"NeonAssets;->apply\(Landroid/app/Activity;\)V\n",
+               lambda m: m[0] + f"{m[1]}invoke-static {{{m[2]}}}, {F}->attach(Landroid/app/Activity;)V\n", main.read_text())
+assert n == 1, n
+main.write_text(t)
+print("Neon button block applied")
