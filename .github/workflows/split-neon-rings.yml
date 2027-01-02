@@ -1,6 +1,7 @@
 name: Split Neon ring reference
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - theme/neon-first-pass
