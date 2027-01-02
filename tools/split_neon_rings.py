@@ -100,53 +100,15 @@ print(f"Detected radial support: {inner}px..{outer}px; peak {peak}px")
 print("Created four transparent layers, recomposition, and side-by-side comparison.")
 
 
-# Full interface context preview: the ring is the untouched source PNG, scaled
-# uniformly and composited over a restrained dark app mockup for visual context.
-ui_w, ui_h = 900, 1600
-ui = Image.new("RGBA", (ui_w, ui_h), (7, 12, 24, 255))
-ud = ImageDraw.Draw(ui)
-try:
-    title_font = ImageFont.truetype("DejaVuSans.ttf", 31)
-    small_font = ImageFont.truetype("DejaVuSans.ttf", 19)
-    tiny_font = ImageFont.truetype("DejaVuSans.ttf", 15)
-except OSError:
-    title_font = small_font = tiny_font = ImageFont.load_default()
-ud.text((54, 58), "HAPP+", font=title_font, fill=(226, 239, 250, 255))
-ud.text((54, 111), "NEON THEME  /  LAYER PREVIEW", font=tiny_font, fill=(105, 150, 177, 255))
-# Preserve ring proportions; only uniform scaling to fit the phone canvas.
-ring_size = 650
-ring = im.resize((ring_size, ring_size), Image.Resampling.LANCZOS)
-rx, ry = (ui_w-ring_size)//2, 235
-ui.alpha_composite(ring, (rx, ry))
-# Dark centre button and simple power glyph sit beneath the ring's transparent hole.
-button_d = int(ring_size * 0.405)
-bx = (ui_w-button_d)//2
-by = ry + (ring_size-button_d)//2
-ud.ellipse((bx, by, bx+button_d, by+button_d), fill=(7, 14, 28, 255), outline=(22, 42, 59, 255), width=3)
-# Power symbol, drawn cleanly in the centre.
-pcx, pcy = ui_w//2, by+button_d//2
-pr = int(button_d*0.17)
-ud.arc((pcx-pr, pcy-pr, pcx+pr, pcy+pr), start=48, end=312, fill=(104, 239, 255, 255), width=9)
-ud.line((pcx, pcy-pr-15, pcx, pcy+int(pr*0.25)), fill=(104, 239, 255, 255), width=10)
-ud.text((ui_w//2, ry+ring_size+38), "ПОДКЛЮЧЕН", font=small_font, fill=(115, 237, 247, 255), anchor="mt")
-ud.text((ui_w//2, ry+ring_size+72), "00:12:48", font=small_font, fill=(204, 221, 235, 255), anchor="mt")
-# Example lower UI cards, intentionally subdued so the ring remains the focus.
-card_y = 1030
-for label, detail in [
-    ("ПОДПИСКА", "Активная конфигурация"),
-    ("СЕРВЕР 01", "Автоматический выбор"),
-    ("СЕРВЕР 02", "Низкая задержка"),
-]:
-    ud.rounded_rectangle((54, card_y, ui_w-54, card_y+112), radius=22,
-                         fill=(14, 24, 40, 255), outline=(35, 57, 78, 255), width=2)
-    ud.text((84, card_y+24), label, font=small_font, fill=(220, 236, 248, 255))
-    ud.text((84, card_y+61), detail, font=tiny_font, fill=(116, 151, 177, 255))
-    card_y += 132
-ud.text((ui_w//2, ui_h-70), "CONCEPT MOCKUP — NOT AN APK SCREENSHOT",
-        font=tiny_font, fill=(104, 130, 153, 255), anchor="mm")
-ui.convert("RGB").save(ROOT/"neon_ring_ui_mockup.png", quality=95)
-print("Created neon_ring_ui_mockup.png")
-
-# Re-trigger interface preview generation after adding the UI mockup stage.
-
-# Ensure the UI mockup is included in the generated output commit.
+# UI preview: use the real, user-provided reference screenshot verbatim.
+# Do not draw a substitute interface or regenerate the ring. The reference
+# screenshot already shows the intended ring in its real Happ+ layout.
+from shutil import copyfile
+UI_REFERENCE = ROOT.parent / "screenshots" / "neon-glow-reference" / "что должно было.jpg"
+if not UI_REFERENCE.exists():
+    # Fallback to the original ON-state reference screenshot in the repo.
+    UI_REFERENCE = ROOT.parent / "screenshots" / "Screenshot_2027-01-01-08-49-19-46_d5f18ef170497052bd60fdf986957d54.jpg"
+if not UI_REFERENCE.exists():
+    raise FileNotFoundError(f"Real UI reference screenshot not found: {UI_REFERENCE}")
+copyfile(UI_REFERENCE, ROOT / "neon_ring_ui_mockup.png")
+print(f"UI preview is a verbatim copy of the real reference screenshot: {UI_REFERENCE}")
