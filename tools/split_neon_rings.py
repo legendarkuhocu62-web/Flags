@@ -148,3 +148,5 @@ ui.convert("RGB").save(ROOT/"neon_ring_ui_mockup.png", quality=95)
 print("Created neon_ring_ui_mockup.png")
 
 # Re-trigger interface preview generation after adding the UI mockup stage.
+
+# Ensure the UI mockup is included in the generated output commit.
