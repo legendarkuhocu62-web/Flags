@@ -128,8 +128,8 @@ def glowing_text(text, y, font, colour, blur_radius):
     haze.putalpha(haze.getchannel("A").point(lambda v: int(v*0.38)))
     return Image.alpha_composite(haze, layer)
 
-canvas = glowing_text("ПОДКЛЮЧЕН", cy+round(4*H/1464), status_font, (104,222,247,255), 5)
-canvas = glowing_text("00:00:07", cy+round(43*H/1464), timer_font, (126,213,247,255), 5)
+canvas = Image.alpha_composite(canvas, glowing_text("ПОДКЛЮЧЕН", cy+round(4*H/1464), status_font, (104,222,247,255), 5))
+canvas = Image.alpha_composite(canvas, glowing_text("00:00:07", cy+round(43*H/1464), timer_font, (126,213,247,255), 5))
 
 canvas.convert("RGB").save(OUT, quality=96)
 print(f"Rendered real Neon assets preview: {OUT} ({W}x{H})")
