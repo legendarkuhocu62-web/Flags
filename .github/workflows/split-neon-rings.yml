@@ -29,6 +29,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tools/neon_ring_layers/*.png tools/neon_rings_layers_compare.png
+          git add tools/neon_ring_layers/*.png tools/neon_rings_layers_compare.png tools/neon_ring_ui_mockup.png
           git commit -m "Add pixel-separated Neon ring layers" || exit 0
           git push
