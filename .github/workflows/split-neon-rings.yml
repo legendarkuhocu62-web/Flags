@@ -34,4 +34,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add tools/neon_ring_layers/*.png tools/neon_rings_layers_compare.png tools/neon_ring_ui_mockup.png tools/neon_ring_ui_variants.png
           git commit -m "Add pixel-separated Neon ring layers" || exit 0
-          git pull --rebase origin "$GITHUB_REF_NAME"\n          git push
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push
