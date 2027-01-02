@@ -1204,3 +1204,18 @@ def thin_neon():
     return art
 thin_neon().save(next(root.glob("res/drawable*/neon_power_button.png")))
 print("Neon glow: thin ring profile")
+
+
+# ---- approved button (2027-01): ring layer taken from the reference screenshot, dark centre = 41.4% of width
+approved = Path(__file__).resolve().parent / "neon_rings_ref.png"
+assert approved.exists(), "put neon_rings_ref.png next to patch_neon_assets.py (tools/)"
+shutil.copy2(approved, next(root.glob("res/drawable*/neon_power_button.png")))
+f = face.read_text()
+f = swap(f, "mul-int/lit16 v5, v3, 487", "mul-int/lit16 v5, v3, 414")   # centre stays at 563, ring view at 760
+face.write_text(f)
+for name, glyph, size in (("neon_power_face", 'android:gravity="center"', 56),
+                          ("neon_power_face_on", 'android:top="23dp" android:gravity="top|center_horizontal"', 42)):
+    (root / f"res/drawable/{name}.xml").write_text(
+        f'<layer-list {NS}>\n    <item><shape android:shape="oval"><solid android:color="#FF0E1327" /></shape></item>\n'
+        f'    <item android:width="{size}dp" android:height="{size}dp" {glyph} android:drawable="@drawable/neon_power_glyph" />\n</layer-list>\n')
+print("Neon approved button applied")
