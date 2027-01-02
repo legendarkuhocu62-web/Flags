@@ -146,3 +146,5 @@ ud.text((ui_w//2, ui_h-70), "CONCEPT MOCKUP — NOT AN APK SCREENSHOT",
         font=tiny_font, fill=(104, 130, 153, 255), anchor="mm")
 ui.convert("RGB").save(ROOT/"neon_ring_ui_mockup.png", quality=95)
 print("Created neon_ring_ui_mockup.png")
+
+# Re-trigger interface preview generation after adding the UI mockup stage.
