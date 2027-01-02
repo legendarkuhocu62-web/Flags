@@ -28,7 +28,7 @@ if background.size != source.size:
 
 # Keep the real screenshot for the live/native lower controls, but replace the
 # entire hero area with the separately extracted wallpaper layer.
-hero_bottom = min(H, round(610 * H / 1464))
+hero_bottom = min(H, round(580 * H / 1464))
 canvas = source.copy()
 canvas.alpha_composite(background.crop((0, 0, W, hero_bottom)), (0, 0))
 
@@ -103,12 +103,18 @@ glyph = Image.new("RGBA", (W, H), (0,0,0,0))
 gd = ImageDraw.Draw(glyph)
 gx, gy = cx, cy-round(48*H/1464)
 r = round(19*W/672)
-stroke = max(3, round(4*W/672))
-gd.line((gx, gy-r, gx, gy+round(1*W/672)), fill=(72,233,255,255), width=stroke)
-gd.arc((gx-r, gy-r, gx+r, gy+r), start=42, end=318,
-       fill=(72,233,255,255), width=stroke)
-glow = glyph.filter(ImageFilter.GaussianBlur(max(4, round(7*W/672))))
-glow.putalpha(glow.getchannel("A").point(lambda v: int(v*0.72)))
+# Three vector strokes match neon_power_glyph.xml in the APK patcher.
+for stroke, colour in (
+    (max(8, round(5.5*W/672)), (72,233,255,24)),
+    (max(6, round(3.8*W/672)), (72,233,255,56)),
+    (max(3, round(2.0*W/672)), (111,239,255,255)),
+):
+    gd.line((gx, gy-r, gx, gy+round(1*W/672)), fill=colour, width=stroke)
+    gd.arc((gx-r, gy-r, gx+r, gy+r), start=312, end=588,
+           fill=colour, width=stroke)
+# Add a faint diffuse bloom under the native vector, not over the whole button.
+glow = glyph.filter(ImageFilter.GaussianBlur(max(5, round(8*W/672))))
+glow.putalpha(glow.getchannel("A").point(lambda v: int(v*0.48)))
 canvas = Image.alpha_composite(canvas, glow)
 canvas = Image.alpha_composite(canvas, glyph)
 
