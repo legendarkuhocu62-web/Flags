@@ -978,3 +978,109 @@ t, n = re.subn(r"( *)invoke-static \{([vp]\d+)\}, " + PP + r"NeonAssets;->apply\
 assert n == 1, n
 main.write_text(t)
 print("Neon button block applied")
+
+
+# ---- 1:1 geometry: every size and position is a fraction of the screen width, measured on the reference
+#      (672 px wide: ring canvas 475, button 250, centre 376 px from the top of the screen)
+g = root / "res/drawable/neon_power_face_on.xml"
+g.write_text(g.read_text().replace('android:top="33dp"', 'android:top="28dp"'))
+f = face.read_text()
+f, n = re.subn(r"(\.method public onPreDraw\(\)Z\n    \.locals 5\n)", lambda m: m[1] + f"    invoke-direct {{p0}}, {F}->fit()V\n", f)
+assert n == 1
+f += f"""
+.method private static set(Landroid/view/View;II)Z
+    .locals 2
+    invoke-virtual {{p0}}, Landroid/view/View;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
+    move-result-object v0
+    check-cast v0, Landroid/view/ViewGroup$MarginLayoutParams;
+    iget v1, v0, Landroid/view/ViewGroup$LayoutParams;->width:I
+    if-ne v1, p1, :change
+    iget v1, v0, Landroid/view/ViewGroup$MarginLayoutParams;->topMargin:I
+    if-ltz p2, :same
+    if-ne v1, p2, :change
+    :same
+    const/4 v0, 0x0
+    return v0
+    :change
+    iput p1, v0, Landroid/view/ViewGroup$LayoutParams;->width:I
+    iput p1, v0, Landroid/view/ViewGroup$LayoutParams;->height:I
+    if-ltz p2, :keep_margin
+    iput p2, v0, Landroid/view/ViewGroup$MarginLayoutParams;->topMargin:I
+    :keep_margin
+    invoke-virtual {{p0, v0}}, Landroid/view/View;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
+    const/4 v0, 0x1
+    return v0
+.end method
+
+.method private fit()V
+    .locals 9
+    iget-object v0, p0, {F}->button:Landroid/view/View;
+    invoke-virtual {{v0}}, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+    move-result-object v1
+    invoke-virtual {{v1}}, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+    move-result-object v2
+    iget v3, v2, Landroid/util/DisplayMetrics;->widthPixels:I    # v3 = screen width
+    iget v4, v2, Landroid/util/DisplayMetrics;->heightPixels:I
+    if-ge v3, v4, :done    # portrait only
+    const-string v2, "btn_power_circle"
+    const-string v4, "id"
+    invoke-virtual {{v0}}, Landroid/view/View;->getContext()Landroid/content/Context;
+    move-result-object v5
+    invoke-virtual {{v5}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    move-result-object v5
+    invoke-virtual {{v1, v2, v4, v5}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v1
+    invoke-virtual {{v0}}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+    move-result-object v2
+    instance-of v4, v2, Landroid/view/View;
+    if-eqz v4, :done
+    check-cast v2, Landroid/view/View;    # v2 = parent of the button block
+    invoke-virtual {{v2, v1}}, Landroid/view/View;->findViewById(I)Landroid/view/View;
+    move-result-object v1    # v1 = ring
+    if-eqz v1, :done
+    const/4 v4, 0x2
+    new-array v4, v4, [I
+    invoke-virtual {{v2, v4}}, Landroid/view/View;->getLocationInWindow([I)V
+    const/4 v5, 0x1
+    aget v4, v4, v5    # v4 = parent top
+    mul-int/lit16 v5, v3, 707
+    div-int/lit16 v5, v5, 1000    # v5 = ring size
+    mul-int/lit16 v6, v3, 560
+    div-int/lit16 v6, v6, 1000    # centre of the ring on screen
+    div-int/lit8 v7, v5, 0x2
+    sub-int/2addr v6, v7
+    sub-int/2addr v6, v4    # v6 = wanted top margin, may be negative
+    const/4 v7, 0x0
+    invoke-static {{v6, v7}}, Ljava/lang/Math;->max(II)I
+    move-result v8    # layout margin; the negative rest is a translation
+    invoke-static {{v1, v5, v8}}, {F}->set(Landroid/view/View;II)Z
+    mul-int/lit16 v5, v3, 372
+    div-int/lit16 v5, v5, 1000    # button size
+    const/4 v7, -0x1
+    invoke-static {{v0, v5, v7}}, {F}->set(Landroid/view/View;II)Z
+    sub-int/2addr v6, v8
+    int-to-float v6, v6
+    invoke-virtual {{v1, v6}}, Landroid/view/View;->setTranslationY(F)V
+    invoke-virtual {{v0, v6}}, Landroid/view/View;->setTranslationY(F)V
+    iget-object v1, p0, {F}->status:Landroid/view/View;
+    invoke-virtual {{v1, v6}}, Landroid/view/View;->setTranslationY(F)V
+    const v7, -0xa0190b    # cyan, as on the reference
+    const/high16 v8, 0x3f800000    # 1.0f
+    invoke-virtual {{v1, v8}}, Landroid/view/View;->setAlpha(F)V
+    instance-of v2, v1, Landroid/widget/TextView;
+    if-eqz v2, :time
+    check-cast v1, Landroid/widget/TextView;
+    invoke-virtual {{v1, v7}}, Landroid/widget/TextView;->setTextColor(I)V
+    :time
+    iget-object v1, p0, {F}->time:Landroid/view/View;
+    invoke-virtual {{v1, v6}}, Landroid/view/View;->setTranslationY(F)V
+    instance-of v2, v1, Landroid/widget/TextView;
+    if-eqz v2, :done
+    check-cast v1, Landroid/widget/TextView;
+    invoke-virtual {{v1, v7}}, Landroid/widget/TextView;->setTextColor(I)V
+    :done
+    return-void
+.end method
+"""
+face.write_text(f)
+print("Neon geometry follows the screen width")
