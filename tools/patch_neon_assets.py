@@ -793,7 +793,11 @@ rings = "".join(f'    <item android:left="{i}dp" android:top="{i}dp" android:rig
 for name, glyph in (("neon_power_face", 'android:gravity="center"'),
                     ("neon_power_face_on", 'android:top="24dp" android:gravity="top|center_horizontal"')):
     (root / f"res/drawable/{name}.xml").write_text(
-        f'<layer-list {NS}>\n    <item><shape android:shape="oval"><solid android:color="#FF0B0F20" /></shape></item>\n{rings}'
+        f'<layer-list {NS}>\n'
+        '    <item><shape android:shape="oval"><solid android:color="#FF0B0F20" /></shape></item>\n'
+        '    <item><shape android:shape="oval"><gradient android:type="radial" android:gradientRadius="76dp" android:centerX="0.22" android:centerY="0.30" android:startColor="#6048E9FF" android:centerColor="#263B9BEA" android:endColor="#000B0F20" /></shape></item>\n'
+        '    <item><shape android:shape="oval"><gradient android:type="radial" android:gradientRadius="76dp" android:centerX="0.78" android:centerY="0.32" android:startColor="#568C48FF" android:centerColor="#243B3C9D" android:endColor="#000B0F20" /></shape></item>\n'
+        f'{rings}'
         f'    <item android:width="40dp" android:height="40dp" {glyph} android:drawable="@drawable/neon_power_glyph" />\n</layer-list>\n')
 
 # symbol centred while off, above the status text while connecting/connected
