@@ -83,6 +83,20 @@ box(0, 1390, 672, 1464)
 background = cv2.inpaint(src, mask, 25, cv2.INPAINT_TELEA)
 background = np.where(mask[:, :, None] > 0,
                       cv2.GaussianBlur(background, (0, 0), 5), background)
+
+# Reintroduce the reference's low-frequency ambient light without baking its
+# ring strokes, power glyph or status text into the wallpaper. A heavy blur of
+# the upper hero region turns those details into broad cyan/blue/violet light.
+hero_bottom = min(h, round(610*sy))
+hero = src[:hero_bottom].copy()
+ambient = cv2.GaussianBlur(hero, (0, 0), sigmaX=round(48*min(sx, sy)),
+                           sigmaY=round(48*min(sx, sy)))
+# Keep the ambient field restrained and blend it only into the upper screen;
+# the lower cards retain their original dark wallpaper and native contrast.
+ambient_strength = 0.34
+background[:hero_bottom] = cv2.addWeighted(
+    background[:hero_bottom], 1.0-ambient_strength,
+    ambient, ambient_strength, 0)
 Image.fromarray(cv2.cvtColor(background, cv2.COLOR_BGR2RGB)).save(out/"background.png")
 
 # Reference crops are retained for accurate manual reconstruction of the other UI layers.
