@@ -1175,3 +1175,32 @@ text = layout.read_text()
 text = text.replace('150.0dip', '190.0dip').replace('285.0dip', '300.0dip')   # upper limits; NeonFace sets the real size
 layout.write_text(text)
 print("Neon button on stock geometry")
+
+
+# ---- glow measured from the reference: light comes from a thin line and dies off quickly.
+#      Same canvas (760 units) and ring radii as above, so no geometry changes.
+def thin_neon():
+    import math
+    K = 1.4; W = int(760 * K); S = 2; c = W * S / 2
+    def value(r):                                    # alpha at radius r, in units
+        d = r - 247
+        line = 255 if abs(d) <= 3.6 else 0
+        near = 150 * math.exp(-abs(d) / (9 if d > 0 else 5))
+        far = 70 * math.exp(-(d / 85) ** 2) if d > 0 else 0
+        a = 255 - (255 - near) * (255 - far) / 255
+        if 247 < r < 273: a += 12                    # faint glass band
+        if abs(r - 273.5) <= 1.8: a += 55            # two thin dim outer rings
+        if abs(r - 300) <= 1.3: a += 42
+        if r > 300: a *= max(0.0, (340 - r) / 40)    # fully gone before the edge of the picture
+        return int(max(line, min(255, a)))
+    m = Image.new("L", (W * S, W * S), 0); draw = ImageDraw.Draw(m)
+    for px in range(int(341 * K * S), int(225 * K * S), -1):
+        v = value(px / (K * S))
+        draw.ellipse((c - px, c - px, c + px, c + px), fill=v)
+    draw.ellipse((c - 225 * K * S, c - 225 * K * S, c + 225 * K * S, c + 225 * K * S), fill=0)   # clean centre
+    m = m.resize((W, W), Image.LANCZOS)
+    grad = Image.new("RGB", (2, 2)); grad.putdata([(40, 244, 255), (52, 176, 255), (74, 150, 255), (176, 62, 255)])
+    art = grad.resize((W, W), Image.BILINEAR).convert("RGBA"); art.putalpha(m)
+    return art
+thin_neon().save(next(root.glob("res/drawable*/neon_power_button.png")))
+print("Neon glow: thin ring profile")
