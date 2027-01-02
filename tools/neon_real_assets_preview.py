@@ -70,7 +70,7 @@ def radial(cx0, cy0, radius, colour, peak):
     d = np.sqrt(((xx-cx0*diam)**2 + (yy-cy0*diam)**2)) / radius
     a = np.clip(1.0-d, 0, 1)
     # Approximate Android radial gradient start/center/end alpha stops.
-    alpha = np.where(a > 0.5, peak + (peak*0.40-peak)*(a-0.5)*2,
+    alpha = np.where(a > 0.5, peak*0.40 + (peak-peak*0.40)*(a-0.5)*2,
                      (peak*0.40)*(a*2))
     alpha = np.clip(alpha, 0, 255).astype(np.uint8)
     layer = np.zeros_like(arr)
